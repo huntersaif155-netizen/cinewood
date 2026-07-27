@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Cinema",
+    "slug": "cinema-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b1622",
+    "splash": {
+      "backgroundColor": "#0b1622"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1622"
+      },
+      "package": "com.saifullah99.cinewood"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "13814ebd-c20d-4d43-a4e6-327cb43b7b94"
+      }
+    },
+    "owner": "saifullah99"
+  }
+}
