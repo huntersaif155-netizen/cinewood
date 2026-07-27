@@ -1,0 +1,17 @@
+export const GENRES = [
+  'Action',
+  'Drama',
+  'Comedy',
+  'Thriller',
+  'Horror',
+  'Romance',
+  'Sci-Fi',
+  'Fantasy',
+  'Animation',
+  'Documentary',
+  'Crime',
+  'Mystery',
+  'Adventure',
+  'War',
+  'Biography',
+];
