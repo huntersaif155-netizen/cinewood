@@ -1,94 +1,167 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  View, Text, FlatList, Image, TouchableOpacity,
-  StyleSheet, RefreshControl, Animated,
+  View, Text, ScrollView, TouchableOpacity,
+  RefreshControl, Animated,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Search, Users, Bell } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, gradients, spacing, radius, typography } from '../theme/theme';
-import { getAllContent, getRecentActivity } from '../services/db';
-import RatingBadge from '../components/RatingBadge';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from '@react-navigation/native';
+import { useThemeColors } from '../theme/palette';
+import { SPACING, DURATION, EASE, shadow, PRESS_SCALE, TYPOGRAPHY } from '../theme/tokens';
+import {
+  listenToUnreadInboxCount, getIncomingFriendRequests, getFriends, getPresenceForUsers,
+  getFriendsReviewsFeed,
+} from '../services/db';
+import { getQuickLevelInfo } from '../services/badges';
+import { getHeroPickForUser } from '../services/recommendations';
+import { auth } from '../services/firebase';
+import HeroPick from '../components/HeroPick';
+import { HeroPickSkeleton, HomeProgressCardSkeleton } from '../components/HomeSkeletons';
+import LeaderboardTeaser from '../components/LeaderboardTeaser';
+import DuelsTeaser from '../components/DuelsTeaser';
+import FriendsPresenceList from '../components/FriendsPresenceList';
+import HomeProgressCard from '../components/HomeProgressCard';
+import FriendsDropdown from '../components/FriendsDropdown';
+import FriendReviewsFeed from '../components/FriendReviewsFeed';
+import IconButton from '../components/IconButton';
+import WelcomeProfilePopup from '../components/WelcomeProfilePopup';
+// REMOVED: ProjectorLoader (the cinematic projector-beam/film-grain/dust-
+// particle intro) used to wrap this screen on first launch. It forced a
+// fixed minimum ~2+ seconds of animation (warmup + sweep + welcome-title
+// reveal/hold/fade, see its own MIN_INTRO_MS/WARMUP_MS/SWEEP_MS constants)
+// before the real Home screen became interactive, regardless of how fast
+// data actually loaded — removed for launch speed, per request. Home now
+// renders immediately; a plain ActivityIndicator covers the brief real
+// loading window instead (see `dataReady` below).
 
-// Animated card with staggered fade + slide-up entrance
-function ContentCard({ item, onPress, index }) {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+export const HOME_CACHE_KEY = (uid) => `home_snapshot_${uid || 'guest'}`;
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1, duration: 380,
-        delay: Math.min(index * 55, 500),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0, duration: 340,
-        delay: Math.min(index * 55, 500),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
-
-  const pressIn = () =>
-    Animated.spring(scaleAnim, { toValue: 0.95, useNativeDriver: true, speed: 80, bounciness: 4 }).start();
-  const pressOut = () =>
-    Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 6 }).start();
-
-  return (
-    <Animated.View style={[
-      styles.cardWrapper,
-      { opacity: fadeAnim, transform: [{ translateY: slideAnim }, { scale: scaleAnim }] },
-    ]}>
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => { Haptics.selectionAsync(); onPress(); }}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        activeOpacity={1}
-      >
-        {item.thumbnailUrl ? (
-          <Image source={{ uri: item.thumbnailUrl }} style={styles.thumb} />
-        ) : (
-          <View style={[styles.thumb, styles.thumbPlaceholder]}>
-            <Ionicons name="film-outline" size={32} color={colors.textSecondary} />
-          </View>
-        )}
-        {item.avgRating != null && (
-          <View style={styles.thumbBadge}>
-            <RatingBadge rating={item.avgRating} size="sm" />
-          </View>
-        )}
-        <Text style={[typography.body, { fontWeight: '600', marginTop: spacing.xs }]} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={[typography.caption, { marginTop: 2 }]}>
-          {item.year}{item.genres?.length > 0 ? ` · ${item.genres.slice(0, 1).join(', ')}` : ''}
-        </Text>
-      </TouchableOpacity>
-    </Animated.View>
-  );
+// Read-modify-write so friends/heroPick/badgeData (each written from its
+// own independent, parallel fetch — see load() below) never clobber one
+// another by each calling setItem with only their own field.
+async function mergeHomeCache(uid, patch) {
+  if (!uid) return;
+  try {
+    const raw = await AsyncStorage.getItem(HOME_CACHE_KEY(uid));
+    const current = raw ? JSON.parse(raw) : {};
+    await AsyncStorage.setItem(HOME_CACHE_KEY(uid), JSON.stringify({ ...current, ...patch }));
+  } catch {
+    // best-effort cache — a failed write just means next cold launch
+    // falls back to the normal skeleton-then-live-fetch path
+  }
 }
 
+// Module-scope, not component state: the cinematic intro should only play
+// once per cold start (first Home mount), not every time the user
+// pull-to-refreshes or re-focuses the tab. Resets naturally on app reload.
+
+
 export default function HomeScreen({ navigation }) {
-  const [content, setContent] = useState([]);
+  const colors = useThemeColors();
+  const [friends, setFriends] = useState([]);
+  const [presenceByUser, setPresenceByUser] = useState({});
+  const [badgeData, setBadgeData] = useState(null);
+  const [badgeLoading, setBadgeLoading] = useState(true);
+  const [heroPick, setHeroPick] = useState(null);
+  const [heroPickLoading, setHeroPickLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [friendRequestCount, setFriendRequestCount] = useState(0);
+  const [friendsDropdownVisible, setFriendsDropdownVisible] = useState(false);
+  const [friendReviews, setFriendReviews] = useState([]);
+  const [friendReviewsLoading, setFriendReviewsLoading] = useState(true);
+  const [friendReviewsError, setFriendReviewsError] = useState(null);
 
-  // Header fade-in
   const headerAnim = useRef(new Animated.Value(0)).current;
+  const searchScale = useRef(new Animated.Value(1)).current;
+  const liveLoadedRef = useRef(false);
 
-  const load = useCallback(async () => {
-    const [c, a] = await Promise.all([getAllContent(), getRecentActivity()]);
-    setContent(c);
-    setUnreadCount(a.length);
-    Animated.timing(headerAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const unsub = listenToUnreadInboxCount(user.uid, setUnreadCount);
+    return unsub;
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    AsyncStorage.getItem(HOME_CACHE_KEY(uid)).then((raw) => {
+      if (!raw || liveLoadedRef.current) return;
+      try {
+        const cached = JSON.parse(raw);
+        setFriends(cached.friends || []);
+        // Same idea as friends above, extended to the hero pick and XP
+        // card — these are what the "Home skeleton" actually is
+        // (HeroPickSkeleton / HomeProgressCardSkeleton below), and they
+        // used to always show on every cold launch even though the same
+        // hero pick and level/XP were already on screen moments ago last
+        // session. Paint instantly from what we last knew, then let the
+        // live fetches below correct anything that's actually changed —
+        // same cache-then-reconcile shape as the fast-open path in
+        // RootNavigator.js.
+        if (cached.heroPick !== undefined) {
+          setHeroPick(cached.heroPick);
+          setHeroPickLoading(false);
+        }
+        if (cached.badgeData !== undefined) {
+          setBadgeData(cached.badgeData);
+          setBadgeLoading(false);
+        }
+      } catch {
+        // corrupt cache — ignore, live fetch will populate normally
+      }
+    });
+  }, []);
 
-  // Animate bell badge when unread count changes
+  const load = useCallback(async () => {
+    const user = auth.currentUser;
+    Animated.timing(headerAnim, { toValue: 1, duration: DURATION.modal, easing: EASE.standard, useNativeDriver: true }).start();
+    if (!user) return;
+
+    getIncomingFriendRequests(user.uid).then((reqs) => setFriendRequestCount(reqs.length)).catch(() => {});
+    // getQuickLevelInfo instead of the full badge-shelf fetch — Home's
+    // card only needs level/XP/badge-count, not every badge's individual
+    // progress, so there's no reason to pay for the full evaluation just
+    // to paint this card. See services/badges.js for the full trade-off.
+    // On failure, keep whatever level/XP was last shown rather than
+    // blanking it to null — a transient fetch error shouldn't read as
+    // "you lost your progress," it should just quietly retry next focus.
+    getQuickLevelInfo(user.uid)
+      .then((data) => { setBadgeData(data); mergeHomeCache(user.uid, { badgeData: data }); })
+      .catch(() => {})
+      .finally(() => setBadgeLoading(false));
+    getHeroPickForUser(user.uid)
+      .then((pick) => { setHeroPick(pick); mergeHomeCache(user.uid, { heroPick: pick }); })
+      .catch(() => setHeroPick(null))
+      .finally(() => setHeroPickLoading(false));
+
+    try {
+      const f = await getFriends(user.uid);
+      setFriends(f);
+      liveLoadedRef.current = true;
+      mergeHomeCache(user.uid, { friends: f });
+      if (f.length) {
+        getPresenceForUsers(f.map((fr) => fr.id)).then(setPresenceByUser).catch(() => setPresenceByUser({}));
+        setFriendReviewsError(null);
+        getFriendsReviewsFeed(user.uid, f.map((fr) => fr.id))
+          .then((rows) => { setFriendReviews(rows); setFriendReviewsError(null); })
+          .catch((err) => setFriendReviewsError(err.message || "Couldn't load reviews"))
+          .finally(() => setFriendReviewsLoading(false));
+      } else {
+        setPresenceByUser({});
+        setFriendReviews([]);
+        setFriendReviewsLoading(false);
+      }
+    } catch {
+      setFriends([]);
+      setFriendReviews([]);
+      setFriendReviewsLoading(false);
+    }
+  }, [headerAnim]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
   const bellScale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (unreadCount > 0) {
@@ -102,117 +175,185 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginRight: spacing.md }}>
-          <TouchableOpacity
-            onPress={() => { Haptics.selectionAsync(); navigation.navigate('TMDbSearch'); }}
-          >
-            <Ionicons name="search-outline" size={22} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => { Haptics.selectionAsync(); navigation.navigate('Notifications'); }}
-            style={{ position: 'relative' }}
-          >
-            <Animated.View style={{ transform: [{ scale: bellScale }] }}>
-              <Ionicons name="notifications-outline" size={24} color={colors.textPrimary} />
-            </Animated.View>
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+          <IconButton
+            icon={Users}
+            size={19}
+            buttonSize={38}
+            badge={friendRequestCount}
+            active={friendRequestCount > 0}
+            onPress={() => setFriendsDropdownVisible(true)}
+          />
+          <Animated.View style={{ transform: [{ scale: bellScale }] }}>
+            <IconButton
+              icon={Bell}
+              size={19}
+              buttonSize={38}
+              badge={unreadCount}
+              active={unreadCount > 0}
+              onPress={() => navigation.navigate('Notifications')}
+            />
+          </Animated.View>
         </View>
       ),
     });
-  }, [navigation, unreadCount]);
+  }, [navigation, unreadCount, friendRequestCount, bellScale]);
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  };
+  }, [load]);
 
+  const searchPressIn = () => Animated.timing(searchScale, { toValue: PRESS_SCALE, duration: DURATION.press, easing: EASE.standard, useNativeDriver: true }).start();
+  const searchPressOut = () => Animated.timing(searchScale, { toValue: 1, duration: DURATION.press, easing: EASE.standard, useNativeDriver: true }).start();
+
+  const goToFriendProfile = useCallback((friend) => {
+    navigation.navigate('PublicProfile', { userId: friend.uid || friend.id, userName: friend.name });
+  }, [navigation]);
+
+  // `open` is the card-morph launcher from HeroPick's MorphSource — when
+  // present, the card grows into the detail skeleton and the push below runs
+  // once it's covering the screen (see components/CardMorph.js).
+  const goToHeroPick = useCallback((item, open) => {
+    const go = () => navigation.navigate('ContentDetail', { contentId: item.id, morph: !!open });
+    if (open) open(() => go);
+    else go();
+  }, [navigation]);
+
+  const retryFriendReviews = useCallback(() => {
+    const user = auth.currentUser;
+    if (!user || !friends.length) return;
+    setFriendReviewsError(null);
+    getFriendsReviewsFeed(user.uid, friends.map((fr) => fr.id))
+      .then((rows) => { setFriendReviews(rows); setFriendReviewsError(null); })
+      .catch((err) => setFriendReviewsError(err.message || "Couldn't load reviews"));
+  }, [friends]);
+
+  // Everything the projector loader is "waiting on" — once all three have
+  // settled (success or failure; each already resolves its own loading
+  // flag in a .catch/.finally above) the loader is free to show the
+  // welcome title and reveal the real screen.
+  // Each section below (hero pick, badges, friend reviews) already renders
+  // its own skeleton off its own *Loading flag the moment it mounts — that
+  // per-section loading state is the "simple loading" now, in place of the
+  // removed cinematic intro.
   return (
-    <View style={styles.container}>
-      <FlatList
-        ListHeaderComponent={
-          <Animated.View style={[styles.listHeader, { opacity: headerAnim }]}>
-            <Text style={typography.h1}>Library</Text>
-            <Text style={[typography.caption, { marginTop: 2, marginBottom: spacing.lg }]}>
-              {content.length} title{content.length !== 1 ? 's' : ''} in the collection
-            </Text>
-          </Animated.View>
-        }
-        data={content}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={{ gap: spacing.md }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 100 }}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accentBlue} />
-        }
-        renderItem={({ item, index }) => (
-          <ContentCard
-            item={item}
-            index={index}
-            onPress={() => navigation.navigate('ContentDetail', { contentId: item.id })}
-          />
-        )}
-        ListEmptyComponent={
-          <Animated.View style={[styles.emptyState, { opacity: headerAnim }]}>
-            <Ionicons name="film-outline" size={48} color={colors.textSecondary} />
-            <Text style={[typography.body, { marginTop: spacing.md, color: colors.textSecondary, textAlign: 'center' }]}>
-              Nothing here yet.{'\n'}Tap 🔍 to search or + to add manually.
-            </Text>
-          </Animated.View>
-        }
-      />
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
+        <ScrollView
+          contentContainerStyle={{ padding: SPACING.base, paddingBottom: SPACING.lg, flexGrow: 1 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        >
+          <Animated.View style={{ opacity: headerAnim, flex: 1 }}>
+            <Animated.View style={{ transform: [{ scale: searchScale }] }}>
+              <TouchableOpacity
+                className="flex-row items-center gap-2.5 rounded-full border px-4"
+                style={[
+                  { backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: SPACING.md },
+                  shadow(colors, 'subtle'),
+                ]}
+                activeOpacity={1}
+                onPressIn={searchPressIn}
+                onPressOut={searchPressOut}
+                onPress={() => { Haptics.selectionAsync(); navigation.navigate('TMDbSearch'); }}
+              >
+                <Search size={18} color={colors.textSecondary} />
+                <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.bodySmall }}>Search movies & shows…</Text>
+              </TouchableOpacity>
+            </Animated.View>
 
-      {/* FAB */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); navigation.navigate('AddContent'); }}
-        activeOpacity={0.85}
-      >
-        <LinearGradient colors={gradients.fab} style={styles.fabGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-          <Ionicons name="add" size={32} color="#fff" />
-        </LinearGradient>
-      </TouchableOpacity>
-    </View>
+            {/* Buttercup's daily pick — the one thing on Home that isn't a
+                shelf, same as it always was, now sitting above the
+                analytics row instead of a whole feed of carousels below it.
+                Always reserves HeroPickSkeleton's height while loading, so
+                Leaderboard/Friends below never have to jump down once the
+                real pick arrives. */}
+            <View style={{ marginTop: SPACING.base }}>
+              {heroPickLoading ? (
+                <HeroPickSkeleton />
+              ) : heroPick?.item ? (
+                <HeroPick pick={heroPick} onSelect={goToHeroPick} />
+              ) : null}
+            </View>
+
+            {/* Leaderboard (wider) and Friends Activity (narrower) side by
+                side, Progress underneath — each a teaser onto its real
+                screen, Apple-widget style: no boxed-in borders, just
+                spacing and a soft shadow to separate them from the
+                background. */}
+            <View className="flex-row" style={{ gap: SPACING.sm, marginTop: SPACING.base }}>
+              <View style={{ flex: 1.35 }}>
+                <LeaderboardTeaser onPress={() => navigation.navigate('Leaderboard')} />
+              </View>
+              <View style={{ flex: 1 }}>
+                {friends.length > 0 ? (
+                  <FriendsPresenceList
+                    friends={friends}
+                    presenceByUser={presenceByUser}
+                    onSelectFriend={goToFriendProfile}
+                    onPress={() => navigation.navigate('Friends')}
+                    title="Friends"
+                    compact
+                    scrollable
+                    maxHeight={210}
+                  />
+                ) : (
+                  <TouchableOpacity
+                    activeOpacity={0.88}
+                    onPress={() => { Haptics.selectionAsync(); navigation.navigate('Friends'); }}
+                    style={[
+                      { backgroundColor: colors.surface, borderRadius: 16, padding: SPACING.base, flex: 1, justifyContent: 'center' },
+                      shadow(colors, 'card'),
+                    ]}
+                  >
+                    <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.text, marginBottom: 4 }}>Friends</Text>
+                    <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Add friends to see who's active.</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+
+            {/* Full-width row — Duels cards need more room than the half-width
+                Leaderboard/Friends slots above (open-candidate copy can run
+                long: "3 friends disagreed with your ratings"). */}
+            <View style={{ marginTop: SPACING.sm }}>
+              <DuelsTeaser onPress={() => navigation.navigate('Arena')} />
+            </View>
+
+            <FriendReviewsFeed
+              reviews={friendReviews}
+              loading={friendReviewsLoading}
+              error={friendReviewsError}
+              onRetry={retryFriendReviews}
+              onReviewsChange={setFriendReviews}
+              friends={friends}
+              navigation={navigation}
+            />
+
+            <View style={{ marginTop: SPACING.sm }}>
+              {badgeLoading ? (
+                <HomeProgressCardSkeleton />
+              ) : (
+                <HomeProgressCard
+                  levelInfo={badgeData?.levelInfo}
+                  unlockedCount={badgeData?.unlockedCount}
+                  totalCount={badgeData?.totalCount}
+                  onPress={() => navigation.navigate('Badges')}
+                />
+              )}
+            </View>
+          </Animated.View>
+        </ScrollView>
+
+        <FriendsDropdown
+          visible={friendsDropdownVisible}
+          onClose={() => setFriendsDropdownVisible(false)}
+          user={auth.currentUser}
+          navigation={navigation}
+          onRequestsChanged={(updater) => setFriendRequestCount(updater)}
+        />
+
+        <WelcomeProfilePopup navigation={navigation} />
+      </View>
   );
 }
-
-const FAB_SIZE = 60;
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  listHeader: { marginBottom: spacing.sm },
-  cardWrapper: { flex: 1 },
-  card: {
-    flex: 1, backgroundColor: colors.surface, borderRadius: radius.md,
-    padding: spacing.sm, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
-  },
-  thumb: {
-    width: '100%', height: 150, borderRadius: radius.sm,
-    backgroundColor: colors.surfaceElevated,
-  },
-  thumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  thumbBadge: { position: 'absolute', top: spacing.sm + 4, right: spacing.sm + 4 },
-  emptyState: { alignItems: 'center', paddingTop: spacing.xl * 2 },
-  fab: {
-    position: 'absolute', bottom: 28, right: 24,
-    width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2,
-    shadowColor: colors.accentBlue, shadowOpacity: 0.55, shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 }, elevation: 10,
-  },
-  fabGradient: {
-    width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  bellBadge: {
-    position: 'absolute', top: -4, right: -4, backgroundColor: colors.starLost,
-    borderRadius: radius.pill, minWidth: 16, height: 16,
-    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
-  },
-  bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-});

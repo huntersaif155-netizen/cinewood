@@ -1,0 +1,57 @@
+node_modules/
+.expo/
+.git/
+ios/
+android/
+
+# Local environment files; EAS profile variables are configured separately.
+.env
+.env.*
+!.env.example
+
+# Native projects are generated from app.json/app.config.js during the EAS build.
+# Keep app.json, app.config.js, eas.json, lockfiles, and both Google Services configs.
+# They are deliberately not ignored.
+
+# Local build/runtime state
+.cache/
+.config/
+.dotslash-cache/
+.eashome/
+.pythonlibs/
+.tmp/
+android-sdk/
+tmp_build/
+dist/
+web-build/
+coverage/
+
+# Replit/agent workspace metadata and local snapshots
+.agents/
+.local/
+.backup-*/
+
+# Separate backend/worker deployments; not part of the Expo app build
+functions/
+cloudflare-worker/
+cinewood-duels-worker/
+
+# Logs and generated local files
+**/*.log
+.DS_Store
+Thumbs.db
+
+# Backend-only Firebase deployment files
+firebase.json
+.firebaserc
+firestore.rules
+firestore.indexes.json
+
+# Documentation and Replit-specific project setup
+README.md
+replit.md
+replit.nix
+.replit
+FIRESTORE_COST_GUIDELINES.md
+build.txt
+watch-build.sh

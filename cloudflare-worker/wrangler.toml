@@ -1,0 +1,14 @@
+# Cinewood disappearing-messages cleanup worker
+# Deploy with: npx wrangler deploy
+# (secrets are NOT set here — set them via `npx wrangler secret put NAME`
+# or the dashboard, see the setup notes at the top of
+# disappearing-messages-cleanup.js)
+
+name = "cinewood-cleanupp"
+main = "disappearing-messages-cleanup.js"
+compatibility_date = "2024-09-01"
+
+# You said this is already added in the dashboard — leave it there, or
+# mirror it here if you'd rather manage it from wrangler.toml instead:
+# [triggers]
+# crons = ["*/15 * * * *"]

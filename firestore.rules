@@ -1,0 +1,651 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return request.auth.token.email == 'businesswithuas155@gmail.com';
+    }
+    function affectedKeysOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ================= users =================
+    match /users/{userId} {
+      // Any signed-in friend can look someone up (searchUsers, profile
+      // lookups, notifyChatMembers checking activeChatId) — but only the
+      // owner can create/edit their own profile doc.
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId);
+      // Owner can update anything on their own doc. Any OTHER signed-in
+      // user may only touch two denormalized fields:
+      //   - `friendCount` (bumped by respondToFriendRequest/removeFriend
+      //     on both sides of a friendship)
+      //   - `badgeStats` (bumped by recordSuccessfulRecommendation, called
+      //     from the RECIPIENT's client when they respond "I will" to a
+      //     friend recommendation — it credits the SENDER's Taste
+      //     Maker/Influencer progress). Note this grants write access to
+      //     the WHOLE badgeStats map, not just the two fields that call
+      //     site touches — Firestore rules can't restrict individual keys
+      //     inside a map field, only top-level document fields. This is
+      //     the same trust model the app already applies to every OTHER
+      //     badge stat (the owner can already write any value into their
+      //     own badgeStats client-side) — nothing here is more sensitive
+      //     than that, just cross-user instead of same-user.
+      allow update: if isOwner(userId)
+        || (isSignedIn() && affectedKeysOnly(['friendCount', 'badgeStats']))
+        // One-time legacy badge-data refresh (legacy IMDb imports from
+        // before collection/director/runtime metadata existed): only the
+        // admin can GRANT eligibility (refreshEligible) — same
+        // Firestore-console-as-dev-panel pattern as appConfig below, no new
+        // admin UI. The owner already covers marking it used afterward
+        // (legacyRefreshUsedAt) via the isOwner(userId) branch above.
+        || (isAdmin() && affectedKeysOnly(['refreshEligible']));
+      // Account deletion removes the profile doc itself.
+      allow delete: if isOwner(userId);
+
+      // friends/{friendId} — accepting a request writes BOTH sides of the
+      // friendship (into your own list AND the other person's list), so
+      // "create/delete this doc" is allowed if you are either side of it.
+      match /friends/{friendId} {
+        allow read: if isOwner(userId);
+        allow create, delete: if isSignedIn()
+          && (isOwner(userId) || isOwner(friendId));
+        allow update: if false;
+      }
+
+      // watchlist/{contentId} — fully private to the owner.
+      // Read is world-readable (matches ratings/friendCount/etc. — this
+      // app's privacy settings are enforced client-side via canView(), not
+      // at the rules layer, for every other field already; watchlist was
+      // the one exception, which meant "Everyone can see my watchlist" had
+      // no effect since the read itself was always denied to non-owners
+      // regardless of that setting). Write stays owner-only.
+      match /watchlist/{contentId} {
+        allow read: if isSignedIn();
+        allow write: if isOwner(userId);
+      }
+
+      // following/{personId} — TMDb people (actors/directors) this user
+      // follows. Same shape and same trust level as watchlist just above:
+      // doc id is the TMDb person id, only the owner ever writes it,
+      // anyone signed in can read it (used by e.g. a future "who else
+      // follows this person" feature, and costs nothing extra now).
+      match /following/{personId} {
+        allow read: if isSignedIn();
+        allow write: if isOwner(userId);
+      }
+
+      // badges/{badgeId} — one doc per earned badge, written only by
+      // checkAndAwardBadges()/evaluateBadgeProgress() for the owner's own
+      // uid. World-readable (same pattern as watchlist/ratings) so a
+      // friend's profile can eventually show their badge shelf too.
+      // Progressive badges (Watchlist Hoarder, Genre Explorer, etc.) level
+      // up in place on this SAME doc rather than writing a new one per
+      // level, so — unlike a simple badge, which really is just earned-or-
+      // not — `level` needs to be updatable after creation.
+      match /badges/{badgeId} {
+        allow read: if isSignedIn();
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId) && affectedKeysOnly(['level']);
+        // Silent revocation (see recomputeAndPersistBadgeStats /
+        // classifyBadges in services/badges.js) deletes this doc when a
+        // recompute finds the underlying stat no longer supports it — e.g.
+        // the rating that had earned it was removed. This was previously
+        // `if false`, which meant every revocation attempt was silently
+        // rejected by these rules and the badge stayed stuck as "earned"
+        // forever, no matter how many times the recompute correctly
+        // determined it shouldn't be.
+        allow delete: if isOwner(userId);
+      }
+
+      // predictions/{contentId} — Movie Psychic. A small doc per (user,
+      // title) holding just the predicted rating, created before the real
+      // rating and deleted the moment it's resolved against the actual
+      // one (see services/predictions.js). Fully private, owner-only.
+      match /predictions/{contentId} {
+        allow read, create, delete: if isOwner(userId);
+        allow update: if false; // never edited — only created once, then deleted on resolution
+      }
+
+      // cfinderRuns/{runId} — private, per-user copy of a Cfinder result
+      // set (see saveCfinderRun in services/cfinder.js), kept for 5 days so
+      // "Your Cfinder Recommendations" on Home can show it back to the
+      // person who ran it. Unlike cfinderShares (below), this is never
+      // visible to anyone else — no memberIds, owner-only. Delete is
+      // allowed (not just theoretical TTL cleanup) because the client
+      // actively deletes its own expired runs once it notices them past
+      // expiresAt — see getActiveCfinderRuns. Never mutated after
+      // creation, so update stays blocked.
+      match /cfinderRuns/{runId} {
+        allow read, create, delete: if isOwner(userId);
+        allow update: if false;
+      }
+
+      // dismissedReviews/{ratingId} — Home's "Friends' reviews" feed.
+      // Dismissing a friend's review only hides it from the dismisser's
+      // own feed (see clearReviewFromFeed in services/db.js) — fully
+      // private, owner-only, same shape as predictions/cfinderRuns above.
+      match /dismissedReviews/{ratingId} {
+        allow read, create, delete: if isOwner(userId);
+        allow update: if false; // never edited — only created once
+      }
+
+      // inbox/{inboxId} — this is the notification fan-out target, so
+      // OTHER users (whoever triggered the activity) need to be able to
+      // create a doc here. We allow that only if the doc honestly
+      // attributes itself to the person writing it.
+      match /inbox/{inboxId} {
+        allow read, update, delete: if isOwner(userId);
+        allow create: if isSignedIn()
+          && request.resource.data.userId == request.auth.uid;
+      }
+    }
+
+    // ================= friend requests =================
+    match /friendRequests/{requestId} {
+      // `resource` is null when the doc doesn't exist (the common case for
+      // any two people who've never sent each other a request). Without the
+      // `resource == null` guard, `resource.data.fromUid` throws inside the
+      // rule and Firestore returns permission-denied instead of "not found"
+      // — which is what was breaking every non-friend profile view.
+      allow read, delete: if isSignedIn()
+        && (resource == null
+            || request.auth.uid == resource.data.fromUid
+            || request.auth.uid == resource.data.toUid);
+      allow create: if isSignedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid;
+      allow update: if false;
+    }
+
+    // ================= usernames =================
+    // Doc ID is the lowercase username itself; the only field is the
+    // owner's uid. This is what makes usernames globally unique — see
+    // setUsername() in db.js for the claiming transaction.
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      // "Update" only ever happens as a same-owner no-op; nobody may ever
+      // overwrite a username doc they don't already own.
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      // Releasing your OWN previous username (setUsername swaps handles).
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Collection-group read access for ratings — getUserRatings() queries
+    // across ALL content/{contentId}/ratings subcollections at once via
+    // collectionGroup('ratings'). A rule nested under match /content/
+    // {contentId} does NOT cover that: per Firestore's own docs, a
+    // collection-group query needs a rule written with the {path=**}
+    // wildcard form specifically, matched against the collection's exact
+    // name — the nested rule only ever governed direct reads/writes scoped
+    // to one contentId. Without this, every collection-group ratings read
+    // (recommendations, another user's profile, taste compatibility) was
+    // failing with permission-denied regardless of any index. Writes are
+    // untouched — those still go through the nested rule below, which
+    // already governs create/update/delete correctly.
+    match /{path=**}/ratings/{ratingId} {
+      allow read: if isSignedIn();
+    }
+
+    // ================= content =================
+    match /content/{contentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.addedBy == request.auth.uid;
+      // Anyone signed in can backfill the thumbnail, runtime, or TMDB rating
+      // (matches current app behavior — these aren't owner-gated in db.js),
+      // but no other field may change on an update — EXCEPT ratingCount/
+      // ratingSum, which addRating/editRating/deleteRating denormalize onto
+      // this doc transactionally so "Top Rated in Genre" never has to read
+      // every title's ratings subcollection just to score it, and EXCEPT
+      // the v2 badge-system metadata (collectionId/collectionName/
+      // productionCountries/popularity/voteCount/releaseDate/director),
+      // which updateContentTmdbMeta() backfills lazily the same way, off
+      // whichever viewer happens to load the title first — this feeds
+      // Franchise Fanatic, World Traveler, Foreign Territory, Hidden Gem
+      // Hunter, and Director's Cut/Auteur.
+      allow update: if isSignedIn()
+        && affectedKeysOnly([
+          'thumbnailUrl', 'runtimeMinutes', 'tmdbRating', 'ratingCount', 'ratingSum',
+          'collectionId', 'collectionName', 'productionCountries', 'popularity', 'voteCount', 'releaseDate', 'director',
+        ]);
+      allow delete: if isSignedIn()
+        && resource.data.addedBy == request.auth.uid;
+
+      // ratings/{ratingId} — one review per user, editable by its author.
+      // Anyone else may only toggle likedBy/dislikedBy.
+      match /ratings/{ratingId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.userId == request.auth.uid;
+        allow update: if isSignedIn()
+          && (resource.data.userId == request.auth.uid
+              || affectedKeysOnly(['likedBy', 'dislikedBy']));
+        // A rating can be deleted by its author (clearUserLibrary) or by
+        // whoever added the parent content (deleteContent cascades).
+        allow delete: if isSignedIn()
+          && (resource.data.userId == request.auth.uid
+              || get(/databases/$(database)/documents/content/$(contentId)).data.addedBy == request.auth.uid);
+
+        // comments/{commentId}
+        match /comments/{commentId} {
+          allow read: if isSignedIn();
+          allow create: if isSignedIn()
+            && request.resource.data.userId == request.auth.uid;
+          // Anyone can like/dislike a comment; nothing else is editable.
+          allow update: if isSignedIn()
+            && affectedKeysOnly(['likedBy', 'dislikedBy']);
+          // Deletable by: the comment's own author, the review's author
+          // (deleting your review takes its comments with it), or whoever
+          // added the parent content (cascading content delete).
+          allow delete: if isSignedIn()
+            && (resource.data.userId == request.auth.uid
+                || get(/databases/$(database)/documents/content/$(contentId)/ratings/$(ratingId)).data.userId == request.auth.uid
+                || get(/databases/$(database)/documents/content/$(contentId)).data.addedBy == request.auth.uid);
+        }
+      }
+    }
+
+    // ================= activity feed (global) =================
+    match /activity/{activityId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      // Account deletion removes the user's own activity entries.
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ================= feedback board =================
+    match /feedback/{feedbackId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+      // Author can edit their own text/type; only the admin account can
+      // flip `done`. Nothing else is allowed to change.
+      allow update: if isSignedIn()
+        && ((resource.data.userId == request.auth.uid && affectedKeysOnly(['text', 'type', 'edited']))
+            || (isAdmin() && affectedKeysOnly(['done'])));
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ================= chats =================
+    match /chats/{chatId} {
+      // createOrGetDirectChat() reads this doc BEFORE it may exist, to check
+      // whether a chat between the two users is already there. When it
+      // doesn't exist, `resource` is null — so this must not dereference
+      // resource.data, or the rule errors out (denied) instead of just
+      // returning "not found".
+      allow read: if isSignedIn()
+        && (resource == null || request.auth.uid in resource.data.memberIds);
+      // Any member can update the doc (lastMessage/updatedAt/lastRead on
+      // every send, groupName, disappearingMessages, typing, etc.) — that
+      // stays as broad as before for every one of those. The one addition:
+      // clearChatForUser/unhideChatForUser (per-user "delete conversation",
+      // see db.js) write ONLY the `hiddenFor` field, one key at a time —
+      // when that's the *entire* update (nothing else touched), require the
+      // key being changed to be the caller's own uid, so a member can
+      // hide/unhide the chat for themselves but can't reach into another
+      // member's hiddenFor entry. Same limitation as badgeStats elsewhere in
+      // this file: rules can't restrict individual map sub-keys in general,
+      // only when the update is scoped to just that one field like this.
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+          || request.resource.data.hiddenFor.diff(resource.data.get('hiddenFor', {})).affectedKeys().hasOnly([request.auth.uid])
+        );
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.memberIds;
+      // clearChat/leaveGroupChat rely on update; direct-chat deletion during
+      // account deletion needs delete, gated to current members.
+      allow delete: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds;
+        // Sender must be a chat member and must be who they say they are.
+        // System messages (no senderId) just require membership.
+        allow create: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && (request.resource.data.senderId == request.auth.uid
+              || request.resource.data.type == 'system');
+        // Reactions (toggleMessageReaction), poll votes (voteOnPoll), and
+        // "delete for me" (deleteMessagesForMe, via deletedFor) are the only
+        // fields allowed to change post-send — everything else about a
+        // message is immutable once created.
+        allow update: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && affectedKeysOnly(['reactions', 'votes', 'deletedFor']);
+        // clearChat wipes every message doc — any member can do it.
+        allow delete: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds;
+      }
+
+      // games/{gameId} — Higher or Lower. A game is between two specific
+      // players (not necessarily "everyone in this chat", though today only
+      // 1:1 chats start one), so access is scoped to `players` on the game
+      // doc itself rather than the whole chat's memberIds.
+      match /games/{gameId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds;
+        allow create: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
+          && request.resource.data.createdBy == request.auth.uid
+          && request.auth.uid in request.resource.data.players;
+        // Accepting/declining, guessing, and lazily resolving an expired
+        // round are all writes made by one of the two players on the game.
+        allow update: if isSignedIn() && request.auth.uid in resource.data.players;
+        allow delete: if false;
+      }
+    }
+
+    // ================= Cinewood Duels =================
+    // See cinewood-duels-worker/ (Phase 2) and firestore-rules-duels-draft.txt
+    // (Phase 1 design) for the full read/write boundary rationale. Short
+    // version: the Worker holds a service-account credential that bypasses
+    // these rules entirely, so "no client rule granting write access" below
+    // is itself the security boundary for anything trust-sensitive
+    // (starting/ending a duel, casting a vote, inviting/reporting a judge,
+    // awarding XP) — those endpoints re-derive eligibility from Firestore
+    // server-side rather than trusting the client. The two exceptions where
+    // this app lets the client write directly are called out explicitly
+    // below (the likeCount nudge, and candidates'/invitations' narrow reads).
+
+    match /duelCandidates/{candidateId} {
+      // Either half of the pair can see their own candidate; not public —
+      // candidates aren't a Duel yet, nothing to show anyone else.
+      allow read: if isSignedIn()
+        && (request.auth.uid == resource.data.userA.uid
+            || request.auth.uid == resource.data.userB.uid);
+      // All writes (create on rating, dismiss, transition to 'started') go
+      // through the Worker's service-account credentials.
+      allow write: if false;
+    }
+
+    match /duels/{duelId} {
+      // Public read once a Duel exists — any signed-in Cinewood user can
+      // browse the Arena, same openness as /content.
+      allow read: if isSignedIn();
+      // Creation and status transitions are Worker-only. The ONE exception,
+      // matching the /lists likeCount pattern above exactly: any signed-in
+      // user may nudge likeCount by exactly 1 in either direction, nothing
+      // else on this doc.
+      allow create, delete: if false;
+      allow update: if isSignedIn()
+        && affectedKeysOnly(['likeCount'])
+        && (request.resource.data.likeCount == resource.data.likeCount + 1
+            || request.resource.data.likeCount == resource.data.likeCount - 1);
+
+      match /messages/{messageId} {
+        // Posting goes through the Worker (keeps the parent duel's
+        // messageCount counter exactly in sync with the transcript, via one
+        // transaction) — direct client access here is read-only.
+        allow read: if isSignedIn();
+        allow create, update, delete: if false;
+      }
+
+      match /votes/{voterUid} {
+        // Never client-readable in aggregate (would leak who-voted-for-whom
+        // ahead of the result screen) — only the voter can read their own
+        // vote back. Casting one requires the Worker's eligibility checks
+        // (community vs. official-judge qualification), so no direct write.
+        allow read: if isSignedIn() && request.auth.uid == voterUid;
+        allow write: if false;
+      }
+
+      match /likes/{uid} {
+        // Existence-doc like, same shape as /lists/{listId}/likes/{userId}
+        // above — doc ID IS the liker's uid, so one-per-user is structural;
+        // this rule just confirms identity.
+        allow read: if isSignedIn();
+        allow create, delete: if isSignedIn() && request.auth.uid == uid;
+        allow update: if false;
+      }
+
+      match /invitations/{judgeUid} {
+        // Worker-only write (must verify the invitee is actually a
+        // qualified judge first); readable by the invitee or either
+        // contestant.
+        allow read: if isSignedIn()
+          && (request.auth.uid == judgeUid
+              || request.auth.uid in get(/databases/$(database)/documents/duels/$(duelId)).data.contestants);
+        allow write: if false;
+      }
+
+      match /messageReports/{reportId} {
+        // Private, same as judgeReports below — never client-readable, and
+        // the Worker's own dedupe-by-ID write path is the only writer.
+        allow read, write: if false;
+      }
+    }
+
+    // judgeProfiles/{uid} + judgeProfilesInternal/{uid} are split in two —
+    // rules can hide a whole doc from a reader but not individual fields of
+    // one doc, so trust/suspension data (never meant to be client-readable)
+    // lives separately from the public directory doc.
+    match /judgeProfiles/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false; // Worker (service account) only.
+    }
+    match /judgeProfilesInternal/{uid} {
+      allow read, write: if false; // Worker (service account) only.
+    }
+
+    match /judgeReports/{reportId} {
+      // Never client-readable, by anyone, including the reporter or the
+      // reported judge. Dedupe is enforced by the Worker choosing the doc
+      // ID and performing the create itself — no client write path.
+      allow read, write: if false;
+    }
+
+    // ================= usage logging / dashboard =================
+    match /usageLogs/{logId} {
+      // Every signed-in client writes its own raw op log entries (fire-and-forget
+      // analytics from usageLogger.js). Only the admin views the raw trail.
+      allow read: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+
+    match /usageStats/{statId} {
+      // Aggregate counters (totals, daily rollups, per-user, per-collection)
+      // are merge-written via increment() by any signed-in client, and only
+      // read by the admin dashboard.
+      allow read: if isAdmin();
+      allow write: if isSignedIn();
+    }
+
+    // ================= app config (update panel) =================
+    match /appConfig/{configId} {
+      // Every signed-in client reads this (AppUpdatesScreen checks for a
+      // new version); only the admin can publish/edit/delete it from the
+      // developer panel.
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ================= badge system metadata =================
+    // meta/userSignupCounter — a single shared doc holding the running
+    // signup count, incremented transactionally by
+    // assignFoundingMemberStatusIfNew() the first time each user's profile
+    // is created. Any signed-in user needs to be able to bump it (it's
+    // "whoever signs up next"), but only the `count` field should ever
+    // change this way.
+    match /meta/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && affectedKeysOnly(['count']);
+    }
+
+    // badgeMeta/{badgeId} — global "unlocked by X% of users" counters.
+    // Any signed-in user bumps their own badge's count the moment they
+    // earn it; only that one field can ever change this way.
+    match /badgeMeta/{badgeId} {
+      allow read: if isSignedIn();
+      // Split from a single `write` rule — affectedKeysOnly() calls
+      // resource.data.diff(...), and resource.data throws when the document
+      // doesn't exist yet (the first time a given badgeId is ever
+      // decremented/incremented with no prior doc), which Firestore
+      // surfaces as a bare "Missing or insufficient permissions" rather
+      // than a clearer error. create/update are evaluated separately so the
+      // no-prior-doc case has its own, resource-free check.
+      allow create: if isSignedIn() && request.resource.data.keys().hasOnly(['unlockedCount']);
+      allow update: if isSignedIn() && affectedKeysOnly(['unlockedCount']);
+    }
+
+    // ================= friend recommendations =================
+    // recommendations/{senderId}_{recipientId}_{contentId} — one doc per
+    // sender+recipient+title combination (see services/friendRecommendations.js).
+    // The deterministic doc id IS the spam guard: a second `create` for the
+    // same trio just fails (the doc already exists), so nobody can farm
+    // Taste Maker/Influencer by re-recommending the same title to the same
+    // friend over and over.
+    match /recommendations/{recId} {
+      // `resource == null` covers the pre-existence check sendRecommendation
+      // does before creating (getDoc on a doc id that doesn't exist yet) —
+      // without this guard, dereferencing resource.data on a null resource
+      // throws and Firestore reports it back as "missing or insufficient
+      // permissions" even though nothing sensitive was actually being read.
+      // Same pattern already used elsewhere in this file for friendRequests.
+      allow read: if isSignedIn()
+        && (resource == null
+            || request.auth.uid == resource.data.senderId
+            || request.auth.uid == resource.data.recipientId);
+      // Only the sender can create it, only about themselves, only to
+      // someone who's actually their friend (enforced here, not just
+      // client-side), and it must start PENDING.
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.recipientId != request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.recipientId));
+      // Only the recipient can respond, only while it's still PENDING (so
+      // a response can't be re-sent or flipped after the fact), and only
+      // the status/respondedAt fields move.
+      allow update: if isSignedIn()
+        && isOwner(resource.data.recipientId)
+        && resource.data.status == 'PENDING'
+        && request.resource.data.status in ['I_WILL', 'NOT_FOR_ME']
+        && affectedKeysOnly(['status', 'respondedAt']);
+      allow delete: if false;
+    }
+
+    // ================= Lists =================
+    // A user-curated ordered set of titles ("My Top 10", "Best Villains",
+    // etc — see the "Lists" section in db.js). Items live as an embedded
+    // array directly on the list doc, not a subcollection — only the owner
+    // ever writes it, so it's fully covered by this doc-level rule, no
+    // separate items rule needed.
+    match /lists/{listId} {
+      allow read: if isSignedIn()
+        && (resource.data.isPublic == true || isOwner(resource.data.ownerId));
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.items == []
+        && request.resource.data.itemCount == 0;
+
+      // Owner can edit anything on their own list (title/description/
+      // items/isPublic/coverUrl/etc — and this branch also covers the
+      // owner's own reconcilePublicListCounts() correction writes in
+      // db.js, which may move a counter by more than 1 or touch more than
+      // one at once, since it's setting the field to the actual verified
+      // count rather than nudging it). A non-owner may only touch a
+      // PUBLIC list, and only by nudging exactly ONE of the three
+      // engagement counters by exactly +1 or -1 in a single write — this
+      // is what lets likeList/saveList/followList (db.js) bump
+      // likeCount/saveCount/followerCount when someone ELSE likes/saves/
+      // follows it, while no longer permitting an arbitrary jump to any
+      // number or a multi-field write in the same call. This still
+      // doesn't verify the write corresponds to a real like/save/follow
+      // subdoc below (that would need a transaction tying both writes
+      // together, which the app doesn't currently do) — reconcilePublic-
+      // ListCounts is the backstop for whatever drift a ±1-constrained
+      // write can still cause (e.g. two rapid toggles racing).
+      allow update: if isSignedIn()
+        && (isOwner(resource.data.ownerId)
+            || (resource.data.isPublic == true
+                && (
+                  (affectedKeysOnly(['likeCount'])
+                    && (request.resource.data.likeCount == resource.data.likeCount + 1
+                        || request.resource.data.likeCount == resource.data.likeCount - 1))
+                  || (affectedKeysOnly(['saveCount'])
+                    && (request.resource.data.saveCount == resource.data.saveCount + 1
+                        || request.resource.data.saveCount == resource.data.saveCount - 1))
+                  || (affectedKeysOnly(['followerCount'])
+                    && (request.resource.data.followerCount == resource.data.followerCount + 1
+                        || request.resource.data.followerCount == resource.data.followerCount - 1))
+                )));
+
+      allow delete: if isSignedIn() && isOwner(resource.data.ownerId);
+
+      // likes/saves/followers/{userId} — a tiny per-user existence doc, so
+      // "did I like/save/follow this" is a single get, not a scan (see
+      // getListEngagementForUser in db.js). Anyone signed in may write
+      // their own doc here, but only on a list that's actually PUBLIC —
+      // the extra get() is the same cost class as the friendRequests/
+      // recommendations checks elsewhere in this file.
+      match /likes/{userId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && isOwner(userId)
+          && get(/databases/$(database)/documents/lists/$(listId)).data.isPublic == true;
+      }
+      match /saves/{userId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && isOwner(userId)
+          && get(/databases/$(database)/documents/lists/$(listId)).data.isPublic == true;
+      }
+      match /followers/{userId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && isOwner(userId)
+          && get(/databases/$(database)/documents/lists/$(listId)).data.isPublic == true;
+      }
+    }
+
+    // ================= Cinewood Cfinder =================
+    // cfinderShares/{shareId} — a small, immutable snapshot of what someone
+    // saw when they shared their Cfinder results to a chat (see
+    // shareCfinderResult in services/cfinder.js). Deliberately not a live
+    // query: everyone in the chat sees exactly what was shared, even if the
+    // sender's own ratings/watchlist change afterward. `memberIds` is a
+    // snapshot of the chat's membership at share time, used to scope reads
+    // without a second lookup — the `get()` below on create additionally
+    // verifies the sender was ACTUALLY a member of that chat, not just
+    // trusting whatever memberIds array the client submitted.
+    // Expiry (5 days) is meant to be enforced by a Firestore TTL policy on
+    // the `expiresAt` field (configured once via the Firebase console /
+    // `gcloud firestore fields ttls update` — not something these rules or
+    // any client code can set up) — every reader also double-checks
+    // expiresAt itself (see getCfinderShare), since the TTL sweep isn't
+    // instant.
+    match /cfinderShares/{shareId} {
+      allow read: if isSignedIn()
+        && (resource == null || request.auth.uid in resource.data.memberIds);
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && request.auth.uid in request.resource.data.memberIds
+        && request.auth.uid in get(/databases/$(database)/documents/chats/$(request.resource.data.chatId)).data.memberIds;
+      allow update, delete: if false;
+    }
+
+    // Deny anything not explicitly matched above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

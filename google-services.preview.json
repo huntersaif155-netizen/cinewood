@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "1023364407522",
+    "project_id": "cinehood-43d7a",
+    "storage_bucket": "cinehood-43d7a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023364407522:android:2ce41c60d4da201126bebb",
+        "android_client_info": {
+          "package_name": "com.saifullah99.cinewood"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1023364407522-qcn2b454n4kg7jt7rfb5rh9681i3lfqv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwIyhq78Y8YD7YX8MR6rpl5Tf21lyiYJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1023364407522-qcn2b454n4kg7jt7rfb5rh9681i3lfqv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023364407522:android:0c4ceb1db964f6f926bebb",
+        "android_client_info": {
+          "package_name": "com.saifullah99.cinewood.preview"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1023364407522-qcn2b454n4kg7jt7rfb5rh9681i3lfqv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwIyhq78Y8YD7YX8MR6rpl5Tf21lyiYJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1023364407522-qcn2b454n4kg7jt7rfb5rh9681i3lfqv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

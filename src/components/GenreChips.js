@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { GENRES } from '../data/genres';
-import { colors, radius, spacing } from '../theme/theme';
+import { useThemeColors } from '../theme/palette';
+import { TYPOGRAPHY } from '../theme/tokens';
 
 // selected: array of genre strings. onToggle: fn(genre)
 export default function GenreChips({ selected = [], onToggle }) {
+  const colors = useThemeColors();
   return (
     <View style={styles.wrap}>
       {GENRES.map((g) => {
@@ -13,9 +15,13 @@ export default function GenreChips({ selected = [], onToggle }) {
           <TouchableOpacity
             key={g}
             onPress={() => onToggle(g)}
-            style={[styles.chip, active && styles.chipActive]}
+            style={[
+              styles.chip,
+              { borderColor: colors.border, backgroundColor: colors.surface },
+              active && { backgroundColor: `${colors.primary}1F`, borderColor: colors.primary },
+            ]}
           >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>{g}</Text>
+            <Text style={[styles.chipText, { color: colors.textSecondary }, active && { color: colors.primary, ...TYPOGRAPHY.captionBold }]}>{g}</Text>
           </TouchableOpacity>
         );
       })}
@@ -24,21 +30,14 @@ export default function GenreChips({ selected = [], onToggle }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: radius.pill,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    marginRight: spacing.sm,
-    marginBottom: spacing.sm,
+    marginRight: 8,
+    marginBottom: 8,
   },
-  chipActive: {
-    backgroundColor: colors.accentBlueDim,
-    borderColor: colors.accentBlue,
-  },
-  chipText: { color: colors.textSecondary, fontSize: 13 },
-  chipTextActive: { color: colors.textPrimary, fontWeight: '600' },
+  chipText: { ...TYPOGRAPHY.caption },
 });

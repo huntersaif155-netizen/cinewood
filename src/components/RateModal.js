@@ -1,28 +1,107 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Modal, View, Text, StyleSheet, Animated, LayoutAnimation, TouchableOpacity } from 'react-native';
+import ReanimatedView, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { BlurView } from 'expo-blur';
+import { Star, ThumbsUp, Lock } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, gradients, spacing, radius, typography } from '../theme/theme';
-import RatingSlider from './RatingSlider';
+import { useThemeColors } from '../theme/palette';
+import { TYPOGRAPHY, SPACING } from '../theme/tokens';
+import EngagingSlider from './EngagingSlider';
+import Buttercup from './Buttercup';
+import Confetti from './Confetti';
+import PressScale from './PressScale';
+import RatingPrivacyScreen from './RatingPrivacyScreen';
+import RatingContactPickerScreen from './RatingContactPickerScreen';
 import { playConfirmSound } from '../services/sounds';
+import { getFriends } from '../services/db';
+import { auth } from '../services/firebase';
 
-const RECOMMEND_OPTIONS = ['Definitely', 'Yeah', 'Maybe', 'Maybe not', 'No'];
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 2;
 
-export default function RateModal({ visible, initialRating = 5.0, onSubmit, onCancel }) {
+const RATING_MESSAGES = {
+  1: 'Absolute Trash 💀',
+  2: 'Painful',
+  3: 'Pretty Bad',
+  4: 'Meh',
+  5: 'Average',
+  6: 'Decent',
+  7: 'Pretty Good',
+  8: 'Great Watch',
+  9: 'Masterpiece Candidate',
+  10: 'Absolute Cinema 🎬🔥',
+};
+
+function getRatingLabel(val) {
+  const bucket = Math.min(10, Math.max(1, Math.round(val)));
+  return RATING_MESSAGES[bucket];
+}
+
+function getRecommendLabel(val) {
+  if (val < 20) return 'Not really';
+  if (val < 40) return 'Probably not';
+  if (val < 60) return 'Maybe';
+  if (val < 80) return 'Pretty likely';
+  if (val < 95) return 'Definitely';
+  return '100% Yes!';
+}
+
+export default function RateModal({
+  visible, initialRating = 5.0, onSubmit, onCancel,
+  initialVisibility = 'everyone', initialVisibilityUserIds = [],
+}) {
+  const colors = useThemeColors();
   const [step, setStep] = useState(0);
   const [rating, setRating] = useState(initialRating || 5.0);
-  const [oneWord, setOneWord] = useState('');
-  const [recommend, setRecommend] = useState(null);
-  const [review, setReview] = useState('');
+  const [recommendPercent, setRecommendPercent] = useState(70);
+  const [celebrating, setCelebrating] = useState(false);
+  // Additional settings — optional, reached via the small lock/info icon
+  // on the last step (see below). Not mandatory to touch; visibility
+  // defaults to 'everyone', identical to today's behavior, if the user
+  // never opens it. 'rate' / 'privacy' / 'contacts' are the 3 screens in
+  // this modal's own little push/pop stack — see navigateTo below.
+  const [screen, setScreen] = useState('rate');
+  const [visibility, setVisibility] = useState(initialVisibility);
+  const [visibilityUserIds, setVisibilityUserIds] = useState(initialVisibilityUserIds);
+  const [friends, setFriends] = useState([]);
 
-  // Slide animation for step transitions
+  // Fetched lazily, only once someone actually opens Privacy — most
+  // ratings never touch this screen at all.
+  useEffect(() => {
+    if (screen !== 'privacy' || friends.length || !auth.currentUser) return;
+    getFriends(auth.currentUser.uid).then(setFriends).catch(() => {});
+  }, [screen]);
+
+  const screenSlideX = useSharedValue(0);
+  const screenOpacity = useSharedValue(1);
+  const screenAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: screenSlideX.value }],
+    opacity: screenOpacity.value,
+  }));
+
+  // Push/pop between this modal's 3 internal screens with a quick
+  // slide + fade — "its own screen, with a way back" without needing a
+  // real navigator route (this whole thing lives inside one RN <Modal>).
+  const navigateTo = (next, direction) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    screenSlideX.value = direction * 28;
+    screenOpacity.value = 0;
+    setScreen(next);
+    screenSlideX.value = withTiming(0, { duration: 260 });
+    screenOpacity.value = withTiming(1, { duration: 220 });
+  };
+
   const slideAnim = useRef(new Animated.Value(0)).current;
   const cardScale = useRef(new Animated.Value(0.92)).current;
   const cardOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
+      // Re-sync from whatever this title's existing rating (if any) was
+      // already set to — opening the modal to edit a rating that was
+      // marked private shouldn't silently default it back to Everyone.
+      setVisibility(initialVisibility);
+      setVisibilityUserIds(initialVisibilityUserIds);
+      setScreen('rate');
       Animated.parallel([
         Animated.spring(cardScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }),
         Animated.timing(cardOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
@@ -43,18 +122,29 @@ export default function RateModal({ visible, initialRating = 5.0, onSubmit, onCa
   const reset = () => {
     setStep(0);
     setRating(initialRating || 5.0);
-    setOneWord('');
-    setRecommend(null);
-    setReview('');
+    setRecommendPercent(70);
+    setCelebrating(false);
+    setScreen('rate');
+    setVisibility('everyone');
+    setVisibilityUserIds([]);
   };
-
-  const wordCount = review.trim() === '' ? 0 : review.trim().split(/\s+/).length;
 
   const next = () => {
     if (step === 0) {
-      // Confirm rating — fire sound + strong haptic
       playConfirmSound();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // A perfect score gets a little fanfare before moving on — the
+      // "5-star" celebration moment from the design brief, translated to
+      // this screen's 1–10 scale as a 10/10.
+      if (rating === 10) {
+        setCelebrating(true);
+        setTimeout(() => {
+          setCelebrating(false);
+          animateStep();
+          setStep(1);
+        }, 1100);
+        return;
+      }
     } else {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
@@ -63,17 +153,14 @@ export default function RateModal({ visible, initialRating = 5.0, onSubmit, onCa
     else finish();
   };
 
-  const skip = () => {
-    if (step === 0) return;
-    Haptics.selectionAsync();
-    animateStep();
-    if (step < TOTAL_STEPS - 1) setStep(step + 1);
-    else finish();
-  };
-
   const finish = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onSubmit({ stars: rating, oneWord: oneWord.trim() || null, recommend, review: review.trim() || null });
+    onSubmit({
+      stars: rating,
+      recommendPercent,
+      visibility,
+      visibilityUserIds: (visibility === 'exceptList' || visibility === 'onlyList') ? visibilityUserIds : [],
+    });
     reset();
   };
 
@@ -87,154 +174,169 @@ export default function RateModal({ visible, initialRating = 5.0, onSubmit, onCa
 
   return (
     <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.backdrop}>
-        <Animated.View style={[styles.card, { transform: [{ scale: cardScale }, { translateY: slideAnim }], opacity: cardOpacity }]}>
-
-          {/* Progress dots */}
-          <View style={styles.dots}>
-            {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-              <Animated.View
-                key={i}
-                style={[styles.dot, i === step && styles.dotActive, i < step && styles.dotDone]}
-              />
-            ))}
-          </View>
-
-          {/* Step 0 — Slider */}
-          {step === 0 && (
-            <>
-              <Text style={[typography.h2, styles.stepTitle]}>Rate this</Text>
-              <RatingSlider value={rating} onChange={setRating} />
-            </>
+      <BlurView intensity={40} tint="dark" style={styles.backdrop}>
+        <Animated.View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary },
+            { transform: [{ scale: cardScale }, { translateY: slideAnim }], opacity: cardOpacity },
+          ]}
+        >
+          {celebrating && (
+            <View style={[styles.celebrateOverlay, { backgroundColor: colors.surface }]} pointerEvents="none">
+              <Confetti />
+              <Buttercup size={88} pose="excited" />
+              <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text, marginTop: 8 }}>
+                Perfect score!
+              </Text>
+            </View>
           )}
 
-          {/* Step 1 — One word */}
-          {step === 1 && (
-            <>
-              <Text style={[typography.h2, styles.stepTitle]}>One word to describe it</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Gripping"
-                placeholderTextColor={colors.textSecondary}
-                value={oneWord}
-                onChangeText={setOneWord}
-                maxLength={20}
-                autoFocus
-              />
-            </>
-          )}
+          <ReanimatedView.View style={screenAnimStyle}>
+            {screen === 'rate' && (
+              <>
+                {/* Progress dots */}
+                <View style={styles.dots}>
+                  {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+                    <Animated.View
+                      key={i}
+                      style={[
+                        styles.dot,
+                        { backgroundColor: colors.border },
+                        i === step && { backgroundColor: colors.primary, width: 20, borderRadius: 3 },
+                        i < step && { backgroundColor: `${colors.primary}66` },
+                      ]}
+                    />
+                  ))}
+                </View>
 
-          {/* Step 2 — Recommend */}
-          {step === 2 && (
-            <>
-              <Text style={[typography.h2, styles.stepTitle]}>Would you recommend it?</Text>
-              {RECOMMEND_OPTIONS.map((opt) => (
-                <TouchableOpacity
-                  key={opt}
-                  style={[styles.option, recommend === opt && styles.optionActive]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setRecommend(opt);
-                  }}
-                >
-                  <Text style={{ color: recommend === opt ? colors.textPrimary : colors.textSecondary, fontWeight: recommend === opt ? '600' : '400' }}>
-                    {opt}
-                  </Text>
-                  {recommend === opt && (
-                    <View style={styles.optionCheck}>
-                      <Text style={{ color: colors.accentBlue, fontSize: 14 }}>✓</Text>
+                {/* Step 0 — Rating */}
+                {step === 0 && (
+                  <>
+                    <Text style={[styles.stepTitleText, styles.stepTitle, { color: colors.text }]}>Rate this</Text>
+                    <EngagingSlider
+                      value={rating}
+                      onChange={setRating}
+                      min={1.0}
+                      max={10.0}
+                      step={0.1}
+                      decimals={1}
+                      getLabel={getRatingLabel}
+                      icon={Star}
+                    />
+                  </>
+                )}
+
+                {/* Step 1 — Recommend percentage */}
+                {step === 1 && (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={[styles.stepTitleText, styles.stepTitle, { color: colors.text, marginBottom: 0 }]}>
+                        How likely are you to{'\n'}recommend it to others?
+                      </Text>
                     </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </>
-          )}
+                    <EngagingSlider
+                      value={recommendPercent}
+                      onChange={setRecommendPercent}
+                      min={0}
+                      max={100}
+                      step={1}
+                      decimals={0}
+                      getLabel={getRecommendLabel}
+                      icon={ThumbsUp}
+                    />
 
-          {/* Step 3 — Review */}
-          {step === 3 && (
-            <>
-              <Text style={[typography.h2, styles.stepTitle]}>Write a review</Text>
-              <TextInput
-                style={[styles.input, { height: 120, textAlignVertical: 'top' }]}
-                placeholder="What did you think? (max 250 words)"
-                placeholderTextColor={colors.textSecondary}
-                value={review}
-                onChangeText={(t) => {
-                  const words = t.trim().split(/\s+/);
-                  if (words.length <= 250 || t.length < review.length) setReview(t);
-                }}
-                multiline
-                autoFocus
-              />
-              <Text style={[typography.caption, { marginTop: spacing.xs }]}>{wordCount}/250 words</Text>
-            </>
-          )}
+                    {/* Entry point into Privacy — deliberately just this
+                        one small icon, no explanatory copy out here; it's
+                        what someone curious taps to find out more. Lights
+                        up once a non-default choice is set, as the only
+                        hint anything was changed. */}
+                    <View style={{ marginTop: SPACING.md, alignItems: 'center' }}>
+                      <TouchableOpacity
+                        onPress={() => navigateTo('privacy', 1)}
+                        activeOpacity={0.7}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
+                      >
+                        <View
+                          style={{
+                            width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                            backgroundColor: visibility !== 'everyone' ? colors.primary : `${colors.textSecondary}26`,
+                          }}
+                        >
+                          <Lock size={11} color={visibility !== 'everyone' ? '#fff' : colors.textSecondary} />
+                        </View>
+                        <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>
+                          Additional settings
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
 
-          {/* Actions */}
-          <View style={styles.actions}>
-            {step > 0 && (
-              <TouchableOpacity onPress={skip} style={styles.skipBtn}>
-                <Text style={{ color: colors.textSecondary }}>Skip</Text>
-              </TouchableOpacity>
+                {/* Actions */}
+                <View style={styles.actions}>
+                  <PressScale
+                    onPress={next}
+                    style={[styles.nextBtn, { flex: 1, backgroundColor: isLastStep ? colors.success : colors.primary }]}
+                  >
+                    <Text style={styles.nextBtnText}>
+                      {step === 0 ? 'Confirm rating' : 'Submit'}
+                    </Text>
+                  </PressScale>
+                </View>
+
+                <PressScale onPress={cancel} style={styles.cancelLink} scaleTo={0.95}>
+                  <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption }}>Cancel</Text>
+                </PressScale>
+              </>
             )}
-            <TouchableOpacity
-              onPress={next}
-              style={[styles.nextBtnWrapper, step === 0 && { flex: 1 }]}
-              activeOpacity={0.85}
-            >
-              <LinearGradient
-                colors={step === 0 ? gradients.blueButton : isLastStep ? ['#2ecf6b', '#1aaa55'] : gradients.blueButton}
-                style={styles.nextBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Text style={styles.nextBtnText}>
-                  {step === 0 ? 'Confirm rating' : isLastStep ? 'Submit' : 'Next →'}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
 
-          <TouchableOpacity onPress={cancel} style={styles.cancelLink}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Cancel</Text>
-          </TouchableOpacity>
+            {screen === 'privacy' && (
+              <RatingPrivacyScreen
+                visibility={visibility}
+                onChangeVisibility={setVisibility}
+                selectedPeople={friends.filter((f) => visibilityUserIds.includes(f.id))}
+                onOpenContacts={() => navigateTo('contacts', 1)}
+                onBack={() => navigateTo('rate', -1)}
+              />
+            )}
+
+            {screen === 'contacts' && (
+              <RatingContactPickerScreen
+                initialSelectedIds={visibilityUserIds}
+                onConfirm={(ids) => { setVisibilityUserIds(ids); navigateTo('privacy', -1); }}
+                onBack={() => navigateTo('privacy', -1)}
+              />
+            )}
+          </ReanimatedView.View>
         </Animated.View>
-      </View>
+      </BlurView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.80)',
-    justifyContent: 'center', padding: spacing.lg,
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.30)',
+    justifyContent: 'center', padding: 24,
   },
   card: {
-    backgroundColor: colors.surface, borderRadius: radius.xl,
-    padding: spacing.lg, borderWidth: 1, borderColor: colors.border,
-    shadowColor: colors.accentBlue, shadowOpacity: 0.2, shadowRadius: 24, elevation: 12,
+    borderRadius: 28,
+    padding: 24, borderWidth: 1,
+    shadowOpacity: 0.2, shadowRadius: 24, elevation: 12,
   },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: spacing.md },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.accentBlue, width: 20, borderRadius: 3 },
-  dotDone: { backgroundColor: colors.accentBlueDim },
-  stepTitle: { textAlign: 'center', marginBottom: spacing.lg },
-  input: {
-    backgroundColor: colors.surfaceElevated, borderColor: colors.border,
-    borderWidth: 1, borderRadius: radius.md, padding: spacing.md,
-    color: colors.textPrimary, fontSize: 15,
+  celebrateOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 28,
+    alignItems: 'center', justifyContent: 'center',
+    zIndex: 10,
   },
-  option: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: spacing.md, borderRadius: radius.md, borderWidth: 1,
-    borderColor: colors.border, marginBottom: spacing.sm,
-  },
-  optionActive: { backgroundColor: colors.accentBlueDim, borderColor: colors.accentBlue },
-  optionCheck: {},
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
-  skipBtn: { paddingHorizontal: spacing.md, justifyContent: 'center' },
-  nextBtnWrapper: {},
-  nextBtn: { borderRadius: radius.md, paddingVertical: 14, paddingHorizontal: spacing.lg, alignItems: 'center' },
-  nextBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  cancelLink: { marginTop: spacing.md, alignSelf: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 16 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  stepTitleText: { ...TYPOGRAPHY.headingSmall },
+  stepTitle: { textAlign: 'center', marginBottom: 24 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 24 },
+  nextBtn: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center' },
+  nextBtnText: { color: '#fff', ...TYPOGRAPHY.bodyBold },
+  cancelLink: { marginTop: 16, alignSelf: 'center' },
 });

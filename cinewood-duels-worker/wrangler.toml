@@ -1,0 +1,18 @@
+# Cinewood Duels worker
+# Deploy with: npx wrangler deploy
+# (secrets are NOT set here — see README.md's setup steps)
+#
+# This is a SEPARATE Worker from cinewood-cleanupp (your existing
+# disappearing-messages worker) — different name, own deployment, own
+# routes/cron. Firestore is shared infrastructure; Workers don't need to be.
+
+name = "cinewood-duels"
+main = "src/index.js"
+compatibility_date = "2024-09-01"
+
+[triggers]
+# Finalize-voting + auto-close-idle-debates job (src/cron/finalize.js).
+# Every 5 minutes keeps the "72h after end-debate" and "7 days idle" windows
+# accurate to within 5 minutes — tight enough that nobody notices a delay,
+# loose enough not to hammer Firestore.
+crons = ["*/5 * * * *"]

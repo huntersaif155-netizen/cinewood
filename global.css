@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  "Matinee" (light) and "Nightshow" (dark) — Cinewood's warm palette.
+  Values are R G B triplets (no commas, no rgb()) so Tailwind can add
+  its own alpha channel via rgb(var(--x) / <alpha-value>).
+*/
+:root {
+  --color-bg: 255 248 237;          /* #FFF8ED cream */
+  --color-surface: 255 253 247;     /* #FFFDF7 */
+  --color-surface-raised: 255 240 219; /* slightly deeper cream for cards on cards */
+  --color-border: 240 222 194;
+
+  --color-primary: 255 107 74;      /* #FF6B4A coral/tomato */
+  --color-secondary: 255 193 69;    /* #FFC145 marigold */
+  --color-tertiary: 46 196 182;     /* #2EC4B6 teal */
+
+  --color-text: 46 32 25;           /* #2E2019 warm charcoal */
+  --color-text-secondary: 139 115 85; /* #8B7355 muted brown */
+
+  --color-star: 255 193 69;         /* marigold, matches secondary */
+  --color-lost: 229 72 77;
+  --color-success: 46 196 122;
+}
+
+.dark:root, .dark {
+  --color-bg: 35 19 32;             /* #231320 deep plum */
+  --color-surface: 51 32 47;        /* #33202F */
+  --color-surface-raised: 66 42 61;
+  --color-border: 82 55 76;
+
+  --color-primary: 255 122 92;      /* #FF7A5C brighter coral for dark contrast */
+  --color-secondary: 255 203 97;    /* #FFCB61 */
+  --color-tertiary: 62 217 201;     /* #3ED9C9 */
+
+  --color-text: 253 246 236;        /* #FDF6EC warm cream */
+  --color-text-secondary: 196 166 155; /* #C4A69B dusty rose */
+
+  --color-star: 255 203 97;
+  --color-lost: 255 107 111;
+  --color-success: 62 217 158;
+}

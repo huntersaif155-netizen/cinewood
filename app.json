@@ -1,31 +1,50 @@
 {
   "expo": {
-    "name": "Cinema",
+    "name": "Cinewood",
     "slug": "cinema-app",
+    "scheme": "cinewood",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0b1622",
+    "backgroundColor": "#080f1a",
+    "icon": "./assets/icon.png",
     "splash": {
-      "backgroundColor": "#0b1622"
+      "image": "./assets/icon.png",
+      "backgroundColor": "#080f1a"
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.saifullah99.cinewood",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#0b1622"
-      },
-      "package": "com.saifullah99.cinewood"
-    },
+"android": {
+  "adaptiveIcon": {
+    "backgroundColor": "#0b1622"
+  },
+  "package": "com.saifullah99.cinewood",
+  "softwareKeyboardLayoutMode": "pan",
+  "googleServicesFile": "./google-services.json"
+},
     "extra": {
       "eas": {
         "projectId": "13814ebd-c20d-4d43-a4e6-327cb43b7b94"
       }
     },
-    "owner": "saifullah99"
+    "owner": "saifullah99",
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#ffffff"
+        }
+      ]
+    ]
   }
 }

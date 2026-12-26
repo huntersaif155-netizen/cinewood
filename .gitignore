@@ -1,0 +1,11 @@
+.expo/
+.expo/
+.expo/
+android-sdk/
+node_modules/
+tmp_build/
+.cache/
+
+.env
+.env.*
+.config/
