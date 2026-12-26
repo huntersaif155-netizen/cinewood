@@ -13,7 +13,7 @@ import Buttercup from '../components/Buttercup';
 import KeyboardScreen from '../components/KeyboardScreen';
 
 // Pick 2+ friends, name the group, create it. Reuses the existing friends
-// list — group members can only be drawn from people you're already
+// list, group members can only be drawn from people you're already
 // friends with, same trust boundary as starting a 1:1 chat.
 export default function NewGroupScreen({ navigation }) {
   const colors = useThemeColors();
@@ -79,7 +79,7 @@ export default function NewGroupScreen({ navigation }) {
     <KeyboardScreen style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={styles.nameWrap}>
         <TextInput
-          style={[styles.nameInput, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          style={[styles.nameInput, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
           placeholder="Group name (optional)"
           placeholderTextColor={colors.textSecondary}
           value={groupName}
@@ -128,7 +128,7 @@ export default function NewGroupScreen({ navigation }) {
           <View style={{ alignItems: 'center', marginTop: 32 }}>
             <Buttercup size={64} pose="sleepy" />
             <Text style={{ marginTop: 8, fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito', textAlign: 'center' }}>
-              Add some friends first — you'll need at least 2 to start a group.
+              Add some friends first, you'll need at least 2 to start a group.
             </Text>
           </View>
         }

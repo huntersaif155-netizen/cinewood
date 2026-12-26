@@ -9,7 +9,7 @@ import { castDuelVote } from '../services/duelsApi';
 // Dev-only tool: cast several test votes on one duel from a single account,
 // to exercise the community/judge tally logic without real test accounts.
 // Only works at all if this signed-in email is in the Worker's
-// config.devTestVoterEmails allowlist (appConfig/duels doc) — everyone
+// config.devTestVoterEmails allowlist (appConfig/duels doc), everyone
 // else's requests here just fail with a normal 403.
 export default function DuelVoteTestTab() {
   const colors = useThemeColors();
@@ -48,9 +48,9 @@ export default function DuelVoteTestTab() {
       </View>
       <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, lineHeight: 18, marginBottom: 4 }}>
         Casts one test vote per tap from your dev account, under its own test
-        slot — so you can simulate many voters without many accounts. Only
+        slot, so you can simulate many voters without many accounts. Only
         works on accounts allowlisted in appConfig/duels.devTestVoterEmails.
-        Use a throwaway duel, not a live one — these land in the real tallies.
+        Use a throwaway duel, not a live one, these land in the real tallies.
       </Text>
 
       <Field label="Duel ID" colors={colors}>
@@ -60,7 +60,7 @@ export default function DuelVoteTestTab() {
           placeholder="paste duel id"
           placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
-          style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}
+          style={{ borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface, color: colors.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}
         />
       </Field>
 
@@ -71,7 +71,7 @@ export default function DuelVoteTestTab() {
           placeholder="contestant uid"
           placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
-          style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}
+          style={{ borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface, color: colors.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}
         />
       </Field>
 

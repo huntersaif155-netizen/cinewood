@@ -6,7 +6,7 @@ import { useThemeColors } from '../theme/palette';
 import { SPACING, RADIUS, TYPOGRAPHY, shadow } from '../theme/tokens';
 import { isPresenceOnline } from '../services/presence';
 
-// Matches the "presence" doc shape services/presence.js already writes —
+// Matches the "presence" doc shape services/presence.js already writes,
 // { isOnline, lastActiveAt }. Distinct from components/FriendsActivityFeed,
 // which shows *what friends rated*; this shows *who's around right now*,
 // the panel from the home-screen sketch.
@@ -66,11 +66,11 @@ function FriendRow({ friend, presence, onPress, colors, isLast, compact }) {
 
 // friends: [{ id, name, photoURL }] (from getFriends)
 // presenceByUser: { [id]: presence } (from getPresenceForUsers)
-// compact: smaller rows, name-only (no Active/Offline line) — for Home's
+// compact: smaller rows, name-only (no Active/Offline line), for Home's
 // narrower column, where the online dot alone already carries that.
 // limit: caps how many rows render (mutually exclusive with scrollable).
 // scrollable + maxHeight: for a friend list too long to show all of at
-// once — scrolls its own rows within a fixed-height card instead of
+// once, scrolls its own rows within a fixed-height card instead of
 // pushing the rest of Home down.
 // onPress (on the whole card) is how Home opens the full Friends screen
 // from a card this size.
@@ -79,7 +79,7 @@ export default function FriendsPresenceList({ friends, presenceByUser, onSelectF
   if (!friends || friends.length === 0) return null;
 
   // Active friends first, most-recently-active among the offline ones
-  // next — matches the sketch's ordering (Active, Active, Offline "2h ago").
+  // next, matches the sketch's ordering (Active, Active, Offline "2h ago").
   const sorted = [...friends].sort((a, b) => {
     const aOnline = isPresenceOnline(presenceByUser[a.id]);
     const bOnline = isPresenceOnline(presenceByUser[b.id]);
@@ -107,11 +107,7 @@ export default function FriendsPresenceList({ friends, presenceByUser, onSelectF
     <Wrapper
       {...(onPress ? { activeOpacity: 0.88, onPress: () => { Haptics.selectionAsync(); onPress(); } } : {})}
       style={[
-        // Apple-widget look — a soft shadow separating it from the
-        // background is enough; a drawn border on top of that reads as
-        // "boxed in" rather than "elevated."
-        { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: compact ? SPACING.sm : 0, paddingHorizontal: SPACING.base, flex: compact ? 1 : undefined },
-        shadow(colors, 'card'),
+        { backgroundColor: colors.surface, borderRadius: RADIUS.md, paddingVertical: SPACING.sm, padding: compact ? SPACING.sm : 0, paddingHorizontal: SPACING.base, flex: compact ? 1 : undefined },
       ]}
     >
       {title && (

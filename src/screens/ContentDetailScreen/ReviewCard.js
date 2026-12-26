@@ -223,7 +223,7 @@ const ReviewCard = React.memo(function ReviewCard({ rating, contentId, isMine, o
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs, flexWrap: 'wrap', alignItems: 'center' }}>
         {rating.recommendPercent != null && (
-          <View style={[styles.recommendPill, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+          <View style={[styles.recommendPill, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
             <ThumbsUp size={11} color={colors.tertiary} fill={colors.tertiary} />
             <Text style={[styles.recommendPillText, { color: colors.tertiary }]}>{rating.recommendPercent}% recommend</Text>
           </View>
@@ -275,7 +275,7 @@ const ReviewCard = React.memo(function ReviewCard({ rating, contentId, isMine, o
       ) : rating.review ? (
         rating.spoiler && !spoilerRevealed ? (
           <TouchableOpacity
-            style={[styles.spoilerBlock, { backgroundColor: colors.bg, borderColor: colors.border }]}
+            style={[styles.spoilerBlock, { backgroundColor: colors.bg, borderColor: colors.separator }]}
             activeOpacity={0.8}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSpoilerRevealed(true); }}
           >

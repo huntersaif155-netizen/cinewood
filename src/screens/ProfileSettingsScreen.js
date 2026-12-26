@@ -157,12 +157,12 @@ export default function ProfileSettingsScreen() {
 
       <Modal visible={renameVisible} transparent animationType="fade" onRequestClose={() => setRenameVisible(false)}>
         <KeyboardScreen style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 }}>
-          <View style={{ borderRadius: 16, borderWidth: 1, padding: 20, backgroundColor: colors.surface, borderColor: colors.border }}>
+          <View style={{ borderRadius: 16, borderWidth: 1, padding: 20, backgroundColor: colors.surface, borderColor: colors.surface }}>
             <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text }}>Edit name</Text>
             <TextInput
               style={{
                 marginTop: 16, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12,
-                fontSize: 16, backgroundColor: colors.bg, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito',
+                fontSize: 16, backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text, fontFamily: 'Nunito',
               }}
               value={newName}
               onChangeText={setNewName}
@@ -192,7 +192,7 @@ export default function ProfileSettingsScreen() {
 
       <Modal visible={bioVisible} transparent animationType="fade" onRequestClose={() => setBioVisible(false)}>
         <KeyboardScreen style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 }}>
-          <View style={{ borderRadius: 16, borderWidth: 1, padding: 20, backgroundColor: colors.surface, borderColor: colors.border }}>
+          <View style={{ borderRadius: 16, borderWidth: 1, padding: 20, backgroundColor: colors.surface, borderColor: colors.surface }}>
             <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text }}>Edit bio</Text>
             <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: 2 }}>
               A line or two so your friends know it's you.
@@ -200,7 +200,7 @@ export default function ProfileSettingsScreen() {
             <TextInput
               style={{
                 marginTop: 16, borderRadius: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12,
-                fontSize: 16, backgroundColor: colors.bg, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito',
+                fontSize: 16, backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text, fontFamily: 'Nunito',
                 minHeight: 80, textAlignVertical: 'top',
               }}
               value={newBio}
@@ -239,7 +239,7 @@ export default function ProfileSettingsScreen() {
             style={{
               borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0,
               paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32,
-              backgroundColor: colors.surface, borderColor: colors.border,
+              backgroundColor: colors.surface, borderColor: colors.surface,
             }}
           >
             <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, textAlign: 'center', paddingVertical: 8, letterSpacing: 0.5 }}>

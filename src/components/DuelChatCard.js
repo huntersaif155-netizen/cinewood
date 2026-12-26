@@ -8,7 +8,7 @@ import { TYPOGRAPHY } from '../theme/tokens';
 
 // The card dropped into a chat when someone shares a Duel (see
 // sendDuelCardMessage in db.js). Only carries a compact snapshot taken at
-// share-time — tapping it opens the real DuelDetailScreen via duelId, which
+// share-time, tapping it opens the real DuelDetailScreen via duelId, which
 // pulls the live debate/transcript/voting state, so this never goes stale
 // the way the preview text could.
 export default function DuelChatCard({ message, navigation }) {
@@ -28,7 +28,7 @@ export default function DuelChatCard({ message, navigation }) {
     <TouchableOpacity
       activeOpacity={0.88}
       onPress={handlePress}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}
     >
       {card.posterUrl ? (
         <Image source={{ uri: card.posterUrl }} style={styles.poster} contentFit="cover" cachePolicy="memory-disk" />

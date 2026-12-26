@@ -48,7 +48,7 @@ function Avatar({ uri, name, size = 44, colors, online = false }) {
 }
 
 // Splits `name` around the first match of `query` (case-insensitive) so the
-// matched part can be bolded — Instagram-style typeahead highlighting.
+// matched part can be bolded, Instagram-style typeahead highlighting.
 function HighlightedName({ name, query, style, matchStyle }) {
   if (!query.trim()) return <Text style={style} numberOfLines={1}>{name}</Text>;
   const lower = name.toLowerCase();
@@ -86,7 +86,7 @@ export default function FriendsScreen({ navigation }) {
     setIncoming(inc);
     setFriends(fr);
     setLoading(false);
-    // Presence is fetched after the list renders — it's a "nice to have"
+    // Presence is fetched after the list renders, it's a "nice to have"
     // dot, not something worth delaying the whole screen for.
     getPresenceForUsers(fr.map((f) => f.id)).then(setPresenceByUser).catch(() => {});
   }, [user]);
@@ -168,8 +168,8 @@ export default function FriendsScreen({ navigation }) {
       <View
         className="flex-row items-center gap-2.5 rounded-xl border"
         style={[
-          { margin: 20, marginBottom: 8, backgroundColor: colors.surface, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10 },
-          shadow(colors, 'subtle'),
+          { margin: 20, marginBottom: 8, backgroundColor: colors.surface, borderColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10 },
+          null,
         ]}
       >
         <Search size={18} color={colors.textSecondary} />
@@ -186,7 +186,7 @@ export default function FriendsScreen({ navigation }) {
       <TouchableOpacity
         onPress={() => { Haptics.selectionAsync(); navigation.navigate('PeopleOnCinewood'); }}
         className="flex-row items-center gap-2 rounded-xl border"
-        style={{ marginHorizontal: 20, marginBottom: 12, backgroundColor: colors.surface, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10 }}
+        style={{ marginHorizontal: 20, marginBottom: 12, backgroundColor: colors.surface, borderColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10 }}
       >
         <Compass size={18} color={colors.primary} />
         <Text style={{ flex: 1, ...TYPOGRAPHY.bodySmallBold, color: colors.text }}>People on Cinewood</Text>
@@ -278,7 +278,7 @@ export default function FriendsScreen({ navigation }) {
                 <View style={{ alignItems: 'center', paddingBottom: 32, paddingTop: 8 }}>
                   <Buttercup size={64} pose="sleepy" />
                   <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: 8 }}>
-                    No friends yet — search above to find people.
+                    No friends yet, search above to find people.
                   </Text>
                 </View>
               ) : (

@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 
-// One settings row — a rounded card instead of a flat divided list line,
+// One settings row, a rounded card instead of a flat divided list line,
 // with a light squeeze on press and a colored icon chip instead of a flat
 // gray one. `danger` swaps the icon chip + label to the "lost" token.
 // `value` renders a small secondary label before the chevron (e.g. the
@@ -16,7 +16,7 @@ export default function SettingsRow({ Icon, label, value, onPress, danger, index
   // NOTE: Pressable's `style` is a STATIC object here, not a
   // `({ pressed }) => ({...})` function. This app's NativeWind setup wraps
   // core RN components (including Pressable) for className interop, and
-  // that wrapper doesn't reliably resolve a function-valued style — it was
+  // that wrapper doesn't reliably resolve a function-valued style, it was
   // silently dropping the whole style object (flexDirection, padding, gap,
   // colors), which collapsed every row into an unstyled vertical stack
   // with the label's `flex: 1` shrinking to zero height (that's the "icon,
@@ -28,7 +28,7 @@ export default function SettingsRow({ Icon, label, value, onPress, danger, index
     <MotiView
       from={{ opacity: 0, translateY: 8 }}
       animate={{ opacity: pressed ? 0.9 : 1, translateY: 0, scale: pressed ? 0.98 : 1 }}
-      transition={{ type: 'timing', duration: 280, delay: index * 60 }}
+      transition={{ type: 'timing', duration: 150 }}
     >
       <Pressable
         onPress={onPress}
@@ -39,13 +39,11 @@ export default function SettingsRow({ Icon, label, value, onPress, danger, index
           alignItems: 'center',
           gap: 12,
           marginHorizontal: 16,
-          marginVertical: 6,
+          marginVertical: 3,
           paddingHorizontal: 16,
           paddingVertical: 14,
           borderRadius: 16,
-          borderWidth: 1,
           backgroundColor: colors.surface,
-          borderColor: colors.border,
         }}
       >
         <View
@@ -56,8 +54,6 @@ export default function SettingsRow({ Icon, label, value, onPress, danger, index
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: `${tintColor}1A`,
-            borderWidth: 1,
-            borderColor: `${tintColor}40`,
           }}
         >
           <Icon size={18} color={tintColor} />

@@ -37,7 +37,7 @@ function ChatComposer({ colors, bottomInset, onSend, onTypingChange, onOpenCompo
       style={[styles.row, { paddingBottom: Math.max(bottomInset, 10) }]}
     >
       <TouchableOpacity
-        style={[styles.attachButton, { backgroundColor: colors.bg, borderColor: colors.border }]}
+        style={[styles.attachButton, { backgroundColor: colors.bg, borderColor: colors.separator }]}
         onPress={onOpenComposerMenu}
         accessibilityRole="button"
         accessibilityLabel="Open attachments and chat actions"

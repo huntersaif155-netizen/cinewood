@@ -26,7 +26,7 @@ function FeedbackCard({ item, isMine, isAdmin, onToggleDone, onEdit, onDelete, c
     <View
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.surface },
         item.type === 'suggestion' && item.done && styles.cardDone,
       ]}
     >
@@ -200,7 +200,7 @@ export default function FeedbackScreen() {
             key={f.key}
             style={[
               styles.filterChip,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surface, borderColor: colors.surface },
               filter === f.key && { backgroundColor: colors.primary, borderColor: colors.primary },
             ]}
             onPress={() => { Haptics.selectionAsync(); setFilter(f.key); }}
@@ -234,7 +234,7 @@ export default function FeedbackScreen() {
         )}
         ListEmptyComponent={
           <Text style={{ textAlign: 'center', marginTop: 32, fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito' }}>
-            Nothing here yet — be the first to share one.
+            Nothing here yet, be the first to share one.
           </Text>
         }
       />
@@ -261,7 +261,7 @@ export default function FeedbackScreen() {
               <TouchableOpacity
                 style={[
                   styles.typeOption,
-                  { backgroundColor: colors.bg, borderColor: colors.border },
+                  { backgroundColor: colors.bg, borderColor: colors.separator },
                   composeType === 'complaint' && { backgroundColor: colors.lost, borderColor: colors.lost },
                 ]}
                 onPress={() => setComposeType('complaint')}
@@ -272,7 +272,7 @@ export default function FeedbackScreen() {
               <TouchableOpacity
                 style={[
                   styles.typeOption,
-                  { backgroundColor: colors.bg, borderColor: colors.border },
+                  { backgroundColor: colors.bg, borderColor: colors.separator },
                   composeType === 'suggestion' && { backgroundColor: colors.primary, borderColor: colors.primary },
                 ]}
                 onPress={() => setComposeType('suggestion')}
@@ -283,7 +283,7 @@ export default function FeedbackScreen() {
             </View>
 
             <TextInput
-              style={[styles.composeInput, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+              style={[styles.composeInput, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
               placeholder={composeType === 'complaint' ? "What's wrong?" : 'What would make this better?'}
               placeholderTextColor={colors.textSecondary}
               value={composeText}

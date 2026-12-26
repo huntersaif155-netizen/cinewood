@@ -8,7 +8,7 @@ import LibraryRow from './LibraryRow';
 /**
  * Home used to stack up to MAX_GENRE_ROWS (3) nearly-identical carousels
  * back to back ("Top rated in Action", "Top rated in Comedy", "Top rated
- * in Drama") — the exact "same row shape repeated" problem. This collapses
+ * in Drama"), the exact "same row shape repeated" problem. This collapses
  * them into one section with a chip switcher instead; the underlying data
  * (services/recommendations.js's genreRows) is unchanged, all three are
  * already fetched, so switching is instant and reads zero extra data.
@@ -43,7 +43,7 @@ function GenreSwitcher({ rows, onSelect }) {
                 onPress={() => { Haptics.selectionAsync(); setActive(index); }}
                 style={[
                   styles.chip,
-                  { borderColor: colors.border, backgroundColor: colors.surface },
+                  { borderColor: colors.surface, backgroundColor: colors.surface },
                   isActive && { backgroundColor: `${colors.primary}1F`, borderColor: colors.primary },
                 ]}
               >

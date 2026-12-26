@@ -7,7 +7,7 @@ import Confetti from './Confetti';
 import AnimatedProgressBar from './AnimatedProgressBar';
 import { TYPOGRAPHY } from '../theme/tokens';
 
-// Rewarding, not naggy — a rounded card with a live progress bar and the
+// Rewarding, not naggy, a rounded card with a live progress bar and the
 // couple of things left to do. When `celebrating` is true (the moment the
 // user crosses 100%), Buttercup pops up with confetti and a congrats
 // message instead of the usual checklist.
@@ -16,7 +16,7 @@ export default function ProfileCompletionCard({ percent, remaining, celebrating,
     return (
       <View
         className="rounded-2xl border p-5 mb-5 items-center overflow-hidden"
-        style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+        style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
       >
         <Confetti />
         <Buttercup pose="excited" size={80} />
@@ -39,7 +39,7 @@ export default function ProfileCompletionCard({ percent, remaining, celebrating,
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ type: 'timing', duration: 300 }}
           className="rounded-2xl border p-4 mb-5"
-          style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
         >
           <View className="flex-row items-center gap-2 mb-1">
             <Sparkles size={15} color={colors.primary} />

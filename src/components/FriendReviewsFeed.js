@@ -18,7 +18,7 @@ import {
 import { auth } from '../services/firebase';
 import SwipeableReviewStack from './SwipeableReviewStack';
 
-// Home screen's "friends' reviews" feed — sits above the level-progress
+// Home screen's "friends' reviews" feed, sits above the level-progress
 // card. Renders nothing (not even a header) when there's nothing to show,
 // so an inactive friend group never leaves a permanent empty section here.
 //
@@ -26,7 +26,7 @@ import SwipeableReviewStack from './SwipeableReviewStack';
 // props and `onReviewsChange` pushes optimistic updates back up, rather
 // than this component fetching on its own mount. HomeScreen decides WHEN
 // the underlying database call happens (cold app open + pull-to-refresh
-// only) — this component only ever renders what it's handed.
+// only), this component only ever renders what it's handed.
 export default function FriendReviewsFeed({ reviews, loading, error, onRetry, onReviewsChange, friends, navigation }) {
   const colors = useThemeColors();
   const user = auth.currentUser;
@@ -36,14 +36,14 @@ export default function FriendReviewsFeed({ reviews, loading, error, onRetry, on
   const friendsById = useMemo(() => new Map((friends || []).map((f) => [f.id, f])), [friends]);
 
   // FIXED: a plain swipe used to only advance the local stack and never
-  // call clearReviewFromFeed — only the X button persisted a dismissal.
+  // call clearReviewFromFeed, only the X button persisted a dismissal.
   // That meant swiped-away reviews came back on the next refresh/app open,
   // which read as "clearing" doing nothing. Both paths now persist
   // identically: onAdvance fires once a card has fully left the stack
   // either way (see SwipeableReviewStack's onSwipedAway), and that's the
   // single place this calls clearReviewFromFeed. dismissSignals still only
   // exists to let the X button trigger the same fling-away animation a
-  // drag-swipe produces — it's purely visual now, not a persistence gate.
+  // drag-swipe produces, it's purely visual now, not a persistence gate.
   const [dismissSignals, setDismissSignals] = useState({});
 
   const handleDismiss = (ratingId) => {
@@ -63,7 +63,7 @@ export default function FriendReviewsFeed({ reviews, loading, error, onRetry, on
     const { rating, content } = row;
     const already = type === 'like' ? (rating.likedBy || []).includes(user.uid) : (rating.dislikedBy || []).includes(user.uid);
     Haptics.selectionAsync();
-    // Optimistic — flip locally, roll back this one row if the write fails.
+    // Optimistic, flip locally, roll back this one row if the write fails.
     onReviewsChange(reviews.map((r) => {
       if (r.rating.id !== rating.id) return r;
       const likedBy = new Set(r.rating.likedBy || []);
@@ -77,7 +77,7 @@ export default function FriendReviewsFeed({ reviews, loading, error, onRetry, on
     });
   };
 
-  // A load failure still needs to render SOMETHING — this used to be
+  // A load failure still needs to render SOMETHING, this used to be
   // invisible (silent catch, section just never appeared), which is
   // exactly what made "the review doesn't come on home" impossible to
   // diagnose from outside. Now the real error shows here, with a retry.
@@ -150,7 +150,7 @@ function FeedCard({ row, friend, colors, onPress, onDismiss, onLike, onDislike, 
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
-      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.sm }, shadow(colors, 'card')]}
+      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.sm }, null]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {friend?.photoURL ? (
@@ -205,7 +205,7 @@ function FeedCard({ row, friend, colors, onPress, onDismiss, onLike, onDislike, 
   );
 }
 
-// Lightweight comments modal — same underlying comment functions ReviewCard
+// Lightweight comments modal, same underlying comment functions ReviewCard
 // uses on the content detail screen (addComment/getComments/
 // toggleCommentReaction), just a simpler standalone list here since this
 // needs to work from the Home screen, not just from inside a title's page.
@@ -254,7 +254,7 @@ function CommentsModal({ row, visible, onClose, colors, myUid, myName }) {
             <MotiView
               from={{ translateY: 400 }} animate={{ translateY: 0 }} exit={{ translateY: 400 }}
               transition={{ type: 'spring', damping: 20, mass: 0.8 }}
-              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.surface }]}
             >
               <View style={styles.grabber} />
               <Text style={{ fontFamily: 'Nunito-Bold', fontSize: 16, color: colors.text, marginBottom: SPACING.md }}>Comments</Text>
@@ -264,7 +264,7 @@ function CommentsModal({ row, visible, onClose, colors, myUid, myName }) {
                 <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
                   {comments.length === 0 ? (
                     <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, textAlign: 'center', marginVertical: SPACING.lg }}>
-                      No comments yet — be the first.
+                      No comments yet, be the first.
                     </Text>
                   ) : comments.map((c) => (
                     <View key={c.id} style={{ marginBottom: SPACING.md }}>
@@ -298,7 +298,7 @@ function CommentsModal({ row, visible, onClose, colors, myUid, myName }) {
   );
 }
 
-// Share-to-chat — picks a friend, opens/creates the DM, drops in a plain
+// Share-to-chat, picks a friend, opens/creates the DM, drops in a plain
 // text summary of the review. Deliberately plain text rather than the
 // content_card message type: that renderer's exact expected shape wasn't
 // available to confirm review-specific fields would display correctly, and
@@ -315,7 +315,7 @@ function ShareToChatSheet({ row, visible, onClose, friends, colors, me }) {
         { uid: me.uid, name: me.displayName, photoURL: me.photoURL },
         { uid: friend.id, name: friend.name, photoURL: friend.photoURL }
       );
-      // Full review text, no manual truncation — a hard-cut "…" with no
+      // Full review text, no manual truncation, a hard-cut "…" with no
       // way to expand was exactly the complaint. Whatever "show more" the
       // chat message bubble itself offers for long text (if it has one)
       // takes over from here; this just stops cutting the content short
@@ -342,7 +342,7 @@ function ShareToChatSheet({ row, visible, onClose, friends, colors, me }) {
             <MotiView
               from={{ translateY: 340 }} animate={{ translateY: 0 }} exit={{ translateY: 340 }}
               transition={{ type: 'spring', damping: 20, mass: 0.8 }}
-              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.surface }]}
             >
               <View style={styles.grabber} />
               <Text style={{ fontFamily: 'Nunito-Bold', fontSize: 16, color: colors.text, marginBottom: SPACING.md }}>Share with</Text>

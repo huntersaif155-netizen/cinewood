@@ -32,7 +32,7 @@ export default function JudgeDirectoryScreen({ route, navigation }) {
   const [sort, setSort] = useState('wins');
   const [judges, setJudges] = useState([]);
   const [names, setNames] = useState({});
-  // No spinner on entry, same as Arena/My Duels — loads silently in the
+  // No spinner on entry, same as Arena/My Duels, loads silently in the
   // background; `refreshing` only flips true (and only then shows the
   // native pull-to-refresh spinner) when the user explicitly drags down.
   const [refreshing, setRefreshing] = useState(false);
@@ -87,7 +87,7 @@ export default function JudgeDirectoryScreen({ route, navigation }) {
             <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.primary }}>Invite a judge</Text>
             <InfoButton
               title="Inviting a judge"
-              message="Tap anyone below to invite them to weigh in on your Duel. It sends a heads-up — it doesn't guarantee they'll vote."
+              message="Tap anyone below to invite them to weigh in on your Duel. It sends a heads-up, it doesn't guarantee they'll vote."
             />
           </View>
         ) : null}
@@ -125,7 +125,7 @@ export default function JudgeDirectoryScreen({ route, navigation }) {
               disabled={busy}
               onPress={() => handlePress(item)}
               accessibilityLabel={`Open ${profile?.name || 'judge'}'s profile`}
-              style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.sm, opacity: busy ? 0.6 : 1 }, shadow(colors, 'subtle')]}
+              style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.sm, opacity: busy ? 0.6 : 1 }, null]}
             >
               {profile?.photoURL ? (
                 <Image source={{ uri: profile.photoURL }} style={{ width: 40, height: 40, borderRadius: 20, marginRight: SPACING.md }} />

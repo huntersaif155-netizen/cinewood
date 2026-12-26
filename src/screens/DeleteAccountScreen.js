@@ -60,7 +60,7 @@ export default function DeleteAccountScreen({ navigation }) {
       return;
     }
     // useGoogleSignIn's own effect (reacting to the auth-session response)
-    // is what actually calls signInWithCredential — it lands a render
+    // is what actually calls signInWithCredential, it lands a render
     // cycle after promptAsync() resolves here, so give it a moment.
     for (let i = 0; i < 10; i++) {
       await new Promise((r) => setTimeout(r, 300));
@@ -101,7 +101,7 @@ export default function DeleteAccountScreen({ navigation }) {
       try {
         await deleteUser(auth.currentUser);
       } catch (e) {
-        // Data is already gone either way — fall back to a plain sign-out
+        // Data is already gone either way, fall back to a plain sign-out
         // so the user isn't left in a half-deleted, still-logged-in state.
         await signOut(auth).catch(() => {});
       }
@@ -110,7 +110,7 @@ export default function DeleteAccountScreen({ navigation }) {
       if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         setError('That password is incorrect.');
       } else if (err.code === 'auth/too-many-requests') {
-        setError('Too many attempts — please wait a moment and try again.');
+        setError('Too many attempts, please wait a moment and try again.');
       } else {
         setError(err.message || 'Something went wrong. Please try again.');
       }
@@ -159,7 +159,7 @@ export default function DeleteAccountScreen({ navigation }) {
           This is permanent. Here's everything that will be removed:
         </Text>
 
-        <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+        <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
           {WILL_BE_DELETED.map(({ Icon, label }, i) => (
             <View key={label} className="flex-row items-center gap-3" style={{ marginTop: i === 0 ? 0 : 12 }}>
               <View className="items-center justify-center rounded-xl" style={{ width: 32, height: 32, backgroundColor: `${colors.lost}14` }}>
@@ -175,7 +175,7 @@ export default function DeleteAccountScreen({ navigation }) {
         </Text>
         <TextInput
           className="mt-2 rounded-xl border px-4 py-3"
-          style={{ backgroundColor: colors.surface, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito-Bold', letterSpacing: 1 }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text, fontFamily: 'Nunito-Bold', letterSpacing: 1 }}
           value={confirmText}
           onChangeText={setConfirmText}
           placeholder={CONFIRM_WORD}
@@ -206,7 +206,7 @@ export default function DeleteAccountScreen({ navigation }) {
             </Text>
             <View
               className="flex-row items-center gap-2 mt-2 rounded-xl border px-4"
-              style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+              style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
             >
               <Lock size={16} color={colors.textSecondary} />
               <TextInput

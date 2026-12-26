@@ -16,7 +16,7 @@ function StatCard({ Icon, label, value, color, colors }) {
   return (
     <View
       className="flex-1 rounded-2xl border p-4"
-      style={{ backgroundColor: colors.surface, borderColor: colors.border, minWidth: '47%' }}
+      style={{ backgroundColor: colors.surface, borderColor: colors.surface, minWidth: '47%' }}
     >
       <View className="flex-row items-center justify-between">
         <View className="items-center justify-center rounded-xl" style={{ width: 32, height: 32, backgroundColor: `${color}18` }}>
@@ -96,7 +96,7 @@ export default function FirestoreUsageScreen() {
   const runBackfill = () => {
     Alert.alert(
       'Backfill rating stats',
-      'One-time migration for ratings that existed before rating counts were denormalized onto content docs. Reads every title\'s ratings subcollection once (this is the expensive scan the rest of the app was rewritten to avoid — fine as a single manual run). Continue?',
+      'One-time migration for ratings that existed before rating counts were denormalized onto content docs. Reads every title\'s ratings subcollection once (this is the expensive scan the rest of the app was rewritten to avoid, fine as a single manual run). Continue?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -153,7 +153,7 @@ export default function FirestoreUsageScreen() {
         onPress={runBackfill}
         disabled={backfilling}
         className="flex-row items-center justify-center gap-2 rounded-2xl border p-3.5 mt-5"
-        style={{ backgroundColor: colors.surface, borderColor: colors.border, opacity: backfilling ? 0.6 : 1 }}
+        style={{ backgroundColor: colors.surface, borderColor: colors.surface, opacity: backfilling ? 0.6 : 1 }}
       >
         {backfilling ? <ActivityIndicator size="small" color={colors.primary} /> : <Wrench size={16} color={colors.primary} />}
         <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.primary }}>
@@ -163,7 +163,7 @@ export default function FirestoreUsageScreen() {
         </Text>
       </Pressable>
 
-      <View className="rounded-2xl border p-4 mt-5" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+      <View className="rounded-2xl border p-4 mt-5" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
         <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text, marginBottom: 4 }}>Activity over time</Text>
         <WindowRow label="Today" stats={windows.today} colors={colors} />
         <View style={{ height: 1, backgroundColor: colors.border }} />
@@ -176,7 +176,7 @@ export default function FirestoreUsageScreen() {
         <Users2 size={16} color={colors.text} />
         <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text }}>Most active users</Text>
       </View>
-      <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+      <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
         {topUsers.length === 0 ? (
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>No activity logged yet.</Text>
         ) : (
@@ -197,7 +197,7 @@ export default function FirestoreUsageScreen() {
         <Layers size={16} color={colors.text} />
         <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text }}>Usage by collection</Text>
       </View>
-      <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+      <View className="rounded-2xl border p-4" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
         {collections.length === 0 ? (
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>No activity logged yet.</Text>
         ) : (

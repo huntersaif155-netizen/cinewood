@@ -495,7 +495,8 @@ export default function ContentDetailScreen({ route, navigation }) {
         getRatingsForContent(contentId),
         user ? isInWatchlist(user.uid, contentId) : Promise.resolve(false),
       ]);
-      setContent(c);
+      // Some saved titles store genres as TMDb {id, name} objects. The screen expects plain names.
+      setContent(c?.genres ? { ...c, genres: c.genres.map((g) => g?.name ?? g).filter(Boolean) } : c);
       // Hide whatever this viewer isn't allowed to see per each rating's
       // own Privacy setting (see RatingPrivacyScreen.js / canViewRating in
       // services/db.js), canViewRating always keeps the viewer's own
@@ -1717,13 +1718,13 @@ export default function ContentDetailScreen({ route, navigation }) {
               >
             <View style={styles.scoresRow}>
               {tmdbStillLoading ? (
-                <View style={[styles.scoreCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.scoreCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <SkeletonBlock style={{ width: 44, height: 14, marginBottom: 2 }} />
                   <SkeletonBlock style={{ width: 40, height: 32 }} />
                   <SkeletonBlock style={{ width: 56, height: 18 }} />
                 </View>
               ) : tmdbRating != null && (
-                <View style={[styles.scoreCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.scoreCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <View style={styles.scoreLabel}>
                     <Star size={13} color={colors.secondary} fill={colors.secondary} />
                     <Text style={[styles.scoreLabelText, { color: colors.secondary }]}>TMDb</Text>
@@ -1984,7 +1985,7 @@ export default function ContentDetailScreen({ route, navigation }) {
                   onPress={() => { Haptics.selectionAsync(); setPredictionVisible(true); }}
                   style={{ alignSelf: 'center', marginTop: 10 }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: SPACING.md, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: SPACING.md, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface }}>
                     <Eye size={13} color={colors.textSecondary} />
                     <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.captionBold }}>
                       Predict your rating
@@ -2034,7 +2035,7 @@ export default function ContentDetailScreen({ route, navigation }) {
                   totalRuntimeMinutes: content?.runtimeMinutes || tmdbDetails.runtimeMinutes || null,
                 });
               }}
-              style={[styles.episodesLinkRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.episodesLinkRow, { backgroundColor: colors.surface, borderColor: colors.surface }]}
             >
               <View>
                 <Text style={[typography.h2, { marginBottom: 2 }]}>Episodes</Text>
@@ -2109,7 +2110,7 @@ export default function ContentDetailScreen({ route, navigation }) {
               <PressableScale
                 key={list.id}
                 onPress={() => { Haptics.selectionAsync(); navigation.navigate('ListDetail', { listId: list.id }); }}
-                style={[styles.episodesLinkRow, { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: spacing.sm }]}
+                style={[styles.episodesLinkRow, { backgroundColor: colors.surface, borderColor: colors.surface, marginBottom: spacing.sm }]}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
                   <ListVideo size={18} color={colors.primary} />
@@ -2324,7 +2325,7 @@ export default function ContentDetailScreen({ route, navigation }) {
             <View>
               <TouchableOpacity
                 onPress={() => { Haptics.selectionAsync(); setSortMenuOpen((o) => !o); }}
-                style={[styles.filterChip, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                style={[styles.filterChip, { backgroundColor: colors.surface, borderColor: colors.surface }]}
               >
                 <ArrowUpDown size={12} color={colors.textSecondary} />
                 <Text style={[styles.filterChipText, { color: colors.textSecondary, marginLeft: 4 }]}>
@@ -2332,7 +2333,7 @@ export default function ContentDetailScreen({ route, navigation }) {
                 </Text>
               </TouchableOpacity>
               {sortMenuOpen && (
-                <View style={[styles.sortMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.sortMenu, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   {[
                     { key: 'liked', label: 'Most liked' },
                     { key: 'newest', label: 'Newest' },
@@ -2358,7 +2359,7 @@ export default function ContentDetailScreen({ route, navigation }) {
             <TouchableOpacity
               style={[
                 styles.filterChip,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.surface },
                 reviewFilter === 'all' && { backgroundColor: colors.primary, borderColor: colors.primary },
               ]}
               onPress={() => { Haptics.selectionAsync(); setReviewFilter('all'); }}
@@ -2368,7 +2369,7 @@ export default function ContentDetailScreen({ route, navigation }) {
             <TouchableOpacity
               style={[
                 styles.filterChip,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.surface },
                 reviewFilter === 'friends' && { backgroundColor: colors.primary, borderColor: colors.primary },
               ]}
               onPress={() => { Haptics.selectionAsync(); setReviewFilter('friends'); }}
@@ -2380,7 +2381,7 @@ export default function ContentDetailScreen({ route, navigation }) {
             <TouchableOpacity
               style={[
                 styles.filterChip,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: colors.surface, borderColor: colors.surface },
                 !hideSpoilers && { backgroundColor: colors.primary, borderColor: colors.primary },
               ]}
               onPress={() => { Haptics.selectionAsync(); setHideSpoilers((h) => !h); }}
@@ -2416,7 +2417,7 @@ export default function ContentDetailScreen({ route, navigation }) {
           {filteredRatings.length > visibleReviewCount && (
             <PressableScale
               onPress={() => { Haptics.selectionAsync(); setVisibleReviewCount((n) => n + 10); }}
-              style={[styles.loadMoreBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+              style={[styles.loadMoreBtn, { borderColor: colors.surface, backgroundColor: colors.surface }]}
             >
               <Text style={{ color: colors.primary, ...TYPOGRAPHY.captionBold }}>
                 Load {Math.min(10, filteredRatings.length - visibleReviewCount)} more review{Math.min(10, filteredRatings.length - visibleReviewCount) === 1 ? '' : 's'}

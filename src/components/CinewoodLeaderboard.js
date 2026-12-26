@@ -125,7 +125,7 @@ export default function CinewoodLeaderboard({ onSelectUser, previewLimit, onSeeA
     <View
       style={[
         { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base },
-        shadow(colors, 'card'),
+        null,
       ]}
     >
       <View className="flex-row items-center" style={{ gap: 8, marginBottom: SPACING.sm }}>

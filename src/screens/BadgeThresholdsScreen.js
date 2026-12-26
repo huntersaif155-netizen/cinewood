@@ -10,7 +10,7 @@ import { getEditableBadges, DEFAULT_BADGE_THRESHOLDS } from '../data/badges';
 import { fetchSavedBadgeOverrides, saveBadgeThreshold, resetBadgeThreshold } from '../services/badgeConfig';
 
 // Turns whatever's currently on each live badge (already reflects any
-// override applied at app startup — see applyLatestBadgeThresholds) into
+// override applied at app startup, see applyLatestBadgeThresholds) into
 // the local editable strings this screen works with.
 function buildInitialValues(badges) {
   const values = {};
@@ -55,7 +55,7 @@ export default function BadgeThresholdsScreen() {
   };
 
   // Progressive levels are read in order and the first unmet target stops
-  // the walk (see evaluateProgressive in data/badges.js) — so unlike a
+  // the walk (see evaluateProgressive in data/badges.js), so unlike a
   // simple badge's single number, these have to stay strictly increasing
   // or later levels would become unreachable (or a lower level would
   // silently absorb a higher one).
@@ -128,7 +128,7 @@ export default function BadgeThresholdsScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={[styles.container, { backgroundColor: colors.bg }]} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
-        <View style={[styles.infoBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.infoBox, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <ShieldCheck size={16} color={colors.primary} />
           <Text style={{ flex: 1, ...TYPOGRAPHY.caption, color: colors.textSecondary, lineHeight: 17 }}>
             Changing a number here doesn't touch anyone's ratings or stats \u2014 it only changes what a badge requires.
@@ -159,7 +159,7 @@ export default function BadgeThresholdsScreen() {
 
 function BadgeRow({ badge, value, isOverridden, saving, colors, onChangeSimple, onChangeLevel, onSave, onReset }) {
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
       <View style={styles.cardHeader}>
         <View style={{ flex: 1 }}>
           <Text style={{ ...TYPOGRAPHY.titleSmall, color: colors.text }}>{badge.name}</Text>
@@ -182,7 +182,7 @@ function BadgeRow({ badge, value, isOverridden, saving, colors, onChangeSimple, 
                 {lvl.label}
               </Text>
               <TextInput
-                style={[styles.input, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+                style={[styles.input, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
                 value={value[i]}
                 onChangeText={(t) => onChangeLevel(i, t)}
                 keyboardType="number-pad"
@@ -194,7 +194,7 @@ function BadgeRow({ badge, value, isOverridden, saving, colors, onChangeSimple, 
       ) : (
         <View style={{ marginTop: 12 }}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
             value={value}
             onChangeText={onChangeSimple}
             keyboardType="number-pad"

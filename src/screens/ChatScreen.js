@@ -45,9 +45,9 @@ import PollCard from '../components/PollCard';
 
 // Maps a minigame's wheel key to the sender it uses. Every minigame's send
 // function has the same signature (chatId, { senderId, senderName,
-// senderPhotoURL, otherUserId, otherUserName, otherUserPhoto, replyTo }) —
+// senderPhotoURL, otherUserId, otherUserName, otherUserPhoto, replyTo }),
 // see sendGameInviteMessage / sendGuessPosterInviteMessage /
-// sendWouldYouRatherInviteMessage in db.js — so starting any of them from
+// sendWouldYouRatherInviteMessage in db.js, so starting any of them from
 // the wheel is just picking which function to call.
 const MINIGAMES = [
   { key: 'higher_lower', label: 'Higher or Lower', icon: TrendingUp, send: sendGameInviteMessage },
@@ -57,7 +57,7 @@ const MINIGAMES = [
 
 // How many messages the live listener keeps subscribed in real time. Older
 // history is fetched in one-shot pages via loadOlderMessages instead of
-// being part of this always-on subscription — see the pagination effect
+// being part of this always-on subscription, see the pagination effect
 // below for why (Firestore free-tier read economy).
 const PAGE_SIZE = 30;
 
@@ -70,7 +70,7 @@ function formatTime(ts) {
 // createdAt as null for one brief snapshot (Firestore delivers an
 // immediate "pending write" snapshot before the server confirms and
 // sends the real Timestamp). ts?.toDate returning falsy in that gap is
-// correct; what a caller does with that is the actual decision — see
+// correct; what a caller does with that is the actual decision, see
 // displayMessages below, which is the only place order matters. A flat
 // 0 fallback here would sort every pending message to the beginning of
 // time, which is the exact bug this used to cause: a message you just
@@ -93,10 +93,10 @@ export default function ChatScreen({ navigation, route }) {
   // Per-message "sent" state now comes straight from the message doc
   // itself (see the tick/spinner in renderMessage below: `!item.createdAt`
   // means Firestore hasn't resolved this message's serverTimestamp() yet),
-  // not from a flag on the composer — so nothing here needs to track how
+  // not from a flag on the composer, so nothing here needs to track how
   // many sends are in flight. Firestore's local listener already echoes a
   // just-sent message into the list right away (pending, createdAt: null),
-  // independent of when sendMessage()'s own promise resolves — which is
+  // independent of when sendMessage()'s own promise resolves, which is
   // also why a new message can go out immediately without waiting on it.
   const [chatInfo, setChatInfo] = useState(null);
   const [otherPresence, setOtherPresence] = useState(null);
@@ -118,41 +118,41 @@ export default function ChatScreen({ navigation, route }) {
   const [actionSheetAnchor, setActionSheetAnchor] = useState(null); // { x, y } of the long-press
   const listRef = useRef(null);
   const typingTimeoutRef = useRef(null);
-  const oldestDocRef = useRef(null); // pagination cursor — oldest QueryDocumentSnapshot currently loaded
+  const oldestDocRef = useRef(null); // pagination cursor, oldest QueryDocumentSnapshot currently loaded
   const hasLoadedOlderRef = useRef(false);
   const lastLiveNewestIdRef = useRef(null);
   // Whether we've already done the one jump-to-bottom for the chat's
   // first load. Entering a chat should land already at the newest
-  // message, not visibly scroll down to it — only messages that arrive
+  // message, not visibly scroll down to it, only messages that arrive
   // WHILE the screen is open should animate into view.
   const hasDoneInitialScrollRef = useRef(false);
 
   // Going with react-native-keyboard-controller here instead of another
   // homemade attempt. The "let Android's adjustResize handle it alone"
-  // version was correctly positioned but had no real animation to offer —
+  // version was correctly positioned but had no real animation to offer,
   // Android's native window resize isn't something plain JS can hook an
   // animation onto. This library replaces that entirely: it drives the
   // padding from the OS's own IME inset animation callback frame-by-frame
   // (real native module, not a JS event listener), so it's both smooth
-  // AND correct — including right after backgrounding, since it reads the
+  // AND correct, including right after backgrounding, since it reads the
   // actual current keyboard state on remount rather than only reacting to
   // transition events that Android doesn't always deliver while
   // backgrounded.
   //
-  // IMPORTANT — this only works with android:softwareKeyboardLayoutMode
+  // IMPORTANT, this only works with android:softwareKeyboardLayoutMode
   // (app.json → android.softwareKeyboardLayoutMode) set to "pan", not
   // "resize". With adjustResize still active, Android would shrink the
   // window itself AND this library would pad for the same keyboard on top
-  // of that — the exact double-compensation bug from every earlier
+  // of that, the exact double-compensation bug from every earlier
   // attempt, just via a fancier mechanism. This library is meant to fully
   // replace adjustResize, not sit on top of it. It also needs a
   // <KeyboardProvider> wrapping the app root (App.js/index.js) and a
-  // native rebuild — it's a real native module, so it won't work in Expo
+  // native rebuild, it's a real native module, so it won't work in Expo
   // Go, only in a dev client / EAS build.
   const headerHeight = useHeaderHeight();
 
   // The keyboard rising used to cover the newest message rather than
-  // making room for it — since the composer now moves in perfect sync
+  // making room for it, since the composer now moves in perfect sync
   // with the keyboard, the one thing it doesn't do on its own is pull the
   // message list along with it. Scrolling to the end once the keyboard
   // has finished opening is what keeps the last message sitting right
@@ -255,7 +255,7 @@ export default function ChatScreen({ navigation, route }) {
 
   // Real-time window of the newest PAGE_SIZE messages. When a message that
   // was in this window disappears from a new snapshot, we can't always tell
-  // "aged out because something newer arrived" apart from "was deleted" —
+  // "aged out because something newer arrived" apart from "was deleted",
   // but a genuine rollover can only happen once the window is already at
   // full capacity, so that's the only case where a missing-and-older
   // message gets folded into olderMessages instead of just vanishing. Any
@@ -265,7 +265,7 @@ export default function ChatScreen({ navigation, route }) {
   // messages the instant the screen mounts, before listenToRecentMessages'
   // onSnapshot below has had a chance to complete its network round trip.
   // Without this, re-opening a chat you were just in re-shows a loading
-  // spinner every single time — the RN Firestore SDK used here has no
+  // spinner every single time, the RN Firestore SDK used here has no
   // built-in disk persistence (see services/firebase.js) to fall back on.
   useEffect(() => {
     let cancelled = false;
@@ -307,7 +307,7 @@ export default function ChatScreen({ navigation, route }) {
       if (newestId && newestId !== lastLiveNewestIdRef.current) {
         lastLiveNewestIdRef.current = newestId;
         // First time this chat's messages land, jump straight to the
-        // bottom with no animation — the chat should already be sitting
+        // bottom with no animation, the chat should already be sitting
         // at the newest message when you open it, not visibly scroll
         // down to it. Only messages that arrive after that (a genuinely
         // new incoming/outgoing message) should animate into view.
@@ -328,13 +328,13 @@ export default function ChatScreen({ navigation, route }) {
     if (user) markChatAsRead(chatId, user.uid);
   }, [chatId, messages.length]);
 
-  // Presence — while this screen is focused, mark this chat as "active" for
+  // Presence, while this screen is focused, mark this chat as "active" for
   // the current user so sendMessage skips notifying them for it. Cleared on
   // blur/unmount so notifications resume once they leave.
   useFocusEffect(
     useCallback(() => {
       if (user) setActiveChat(user.uid, chatId);
-      // Synchronous local mirror (no network round trip) — see
+      // Synchronous local mirror (no network round trip), see
       // services/notifications.js for why this exists alongside the
       // Firestore-backed setActiveChat above.
       setForegroundActiveChatId(chatId);
@@ -353,7 +353,7 @@ export default function ChatScreen({ navigation, route }) {
   // Belt-and-braces for the presence clear above: when the screen loses
   // React Navigation focus (blur), the cleanup's setActiveChat(null) write
   // is async, and if the user closes/kills the app right as they leave the
-  // chat, the OS can end the process before that write lands — leaving
+  // chat, the OS can end the process before that write lands, leaving
   // activeChatId stuck on this chat forever and silently suppressing all
   // future push notifications for it. Also clear on AppState leaving
   // 'active' while this screen is focused, which fires synchronously
@@ -374,7 +374,7 @@ export default function ChatScreen({ navigation, route }) {
   // declaratively in navigation/BottomTabBar.js (it hides itself whenever
   // the deepest active route is 'Chat', derived fresh from navigation
   // state on every render). That replaces the old imperative
-  // setOptions({tabBarStyle}) pair that used to live here — it only ever
+  // setOptions({tabBarStyle}) pair that used to live here, it only ever
   // worked with bottom-tabs' own built-in rendering, and silently did
   // nothing once the tab bar became a custom component (material-top-
   // tabs' tabBar prop ignores tabBarStyle entirely), which was the actual
@@ -431,11 +431,11 @@ export default function ChatScreen({ navigation, route }) {
     messages.forEach((m) => map.set(m.id, m)); // live copy wins on overlap
     const all = Array.from(map.values()).filter((m) => !(m.deletedFor || []).includes(user?.uid));
     // One "now" captured for this whole sort pass, not computed fresh
-    // inside the comparator — Array.sort calls its comparator more than
+    // inside the comparator, Array.sort calls its comparator more than
     // once per pair, and Date.now() changing between those calls would
     // make the sort itself unstable. A pending message (no resolved
-    // server timestamp yet) sorts as "just now" — the newest thing,
-    // where a message you just sent belongs — instead of the old 0
+    // server timestamp yet) sorts as "just now", the newest thing,
+    // where a message you just sent belongs, instead of the old 0
     // fallback, which put it before the beginning of time until the
     // server confirmed it.
     const now = Date.now();
@@ -446,14 +446,14 @@ export default function ChatScreen({ navigation, route }) {
   const messagesById = useMemo(() => new Map(displayMessages.map((m) => [m.id, m])), [displayMessages]);
 
   // Which messages get the entrance animation (fade in while rising up
-  // into place from below, near the composer — FadeInDown, despite the
+  // into place from below, near the composer, FadeInDown, despite the
   // name, is the one that enters *from* down; FadeInUp enters from
-  // above, which was backwards from what a chat message should do) —
+  // above, which was backwards from what a chat message should do),
   // everything already on screen the first time this chat renders should just be there, the way Instagram doesn't
   // replay an entrance for your whole history every time you open a
   // thread. Only a message that arrives *while you're looking* (sent by
   // you, or received live) should visibly arrive. seenMessageIdsRef is
-  // the record of "already shown once, don't animate again" — it's a
+  // the record of "already shown once, don't animate again", it's a
   // ref specifically so adding to it never itself triggers a re-render.
   const seenMessageIdsRef = useRef(new Set());
   const hasInitializedSeenRef = useRef(false);
@@ -490,7 +490,7 @@ export default function ChatScreen({ navigation, route }) {
     if (e.nativeEvent.contentOffset.y < 80) handleLoadOlder();
   };
 
-  // Per-user clear (WhatsApp's "Delete chat", not "Delete for everyone") —
+  // Per-user clear (WhatsApp's "Delete chat", not "Delete for everyone"),
   // clearChatForUser only hides/marks messages for the person who tapped
   // this, so the other participant's copy of the conversation is
   // untouched. See clearChatForUser's own doc comment in services/db.js.
@@ -515,7 +515,7 @@ export default function ChatScreen({ navigation, route }) {
   };
 
   const handleSend = useCallback(async (trimmed) => {
-    // No gate on a prior send here on purpose — ChatComposer clears its
+    // No gate on a prior send here on purpose, ChatComposer clears its
     // local draft before calling this, so the button is already disabled
     // against a second tap on the exact same message. A *new* message,
     // typed while the previous one is still in flight, can still go out
@@ -558,7 +558,7 @@ export default function ChatScreen({ navigation, route }) {
   };
 
   // Marks typing=true right away, then auto-clears it after a short pause in
-  // keystrokes — no need to catch every possible way of "stopping typing"
+  // keystrokes, no need to catch every possible way of "stopping typing"
   // since setTyping's own timestamp also just goes stale after a few seconds.
   const handleTypingChange = useCallback((value) => {
     if (!user) return;
@@ -577,10 +577,10 @@ export default function ChatScreen({ navigation, route }) {
   }, [chatId, user]);
 
   const TYPING_STALE_MS = 6000;
-  // "Seen Xm ago" — only for the very last message, and only when it's
+  // "Seen Xm ago", only for the very last message, and only when it's
   // mine and the other person's lastRead (see markChatAsRead in
   // services/db.js, stamped whenever they open this chat) is at or after
-  // it. chatInfo.lastRead is per-chat, not app-wide presence — someone
+  // it. chatInfo.lastRead is per-chat, not app-wide presence, someone
   // can be "Active now" elsewhere in the app without having opened this
   // specific conversation, so this deliberately doesn't reuse
   // presenceActiveLabel for it.
@@ -626,7 +626,7 @@ export default function ChatScreen({ navigation, route }) {
     setPollModalVisible(true);
   };
 
-  // Minigames are 1:1 only — a "shared content pool between two people"
+  // Minigames are 1:1 only, a "shared content pool between two people"
   // doesn't map cleanly onto a group's mixed history, so the menu option
   // itself is hidden for group chats (see below). "+"  -> Minigames opens
   // the radial wheel; picking a wedge calls that game's own send function.
@@ -770,7 +770,7 @@ export default function ChatScreen({ navigation, route }) {
     const prev = displayMessages[index - 1];
     const showSenderName = isGroup && !isMine && (!prev || prev.senderId !== item.senderId);
 
-    // Seen only has a clear meaning in a 1-on-1 chat — "seen by the other
+    // Seen only has a clear meaning in a 1-on-1 chat, "seen by the other
     // person", compared against their lastRead timestamp on the chat doc.
     // Group chats just get a plain "sent" tick, no seen distinction.
     const otherLastRead = !isGroup && otherUserId ? chatInfo?.lastRead?.[otherUserId] : null;
@@ -842,7 +842,7 @@ export default function ChatScreen({ navigation, route }) {
         </View>
       );
     } else if (item.type === 'game_invite') {
-      // gameType picks which game's card renders this invite/board — every
+      // gameType picks which game's card renders this invite/board, every
       // minigame message shares the same 'game_invite' envelope (see
       // MINIGAMES above), so this is the one spot that needs to know about
       // all of them.
@@ -886,7 +886,7 @@ export default function ChatScreen({ navigation, route }) {
               </Text>
               {isMine && item.createdAt ? (
                 // No spinner for the brief pending window before createdAt
-                // lands (removed per request) — the message itself already
+                // lands (removed per request), the message itself already
                 // appears instantly; nothing renders in this slot until
                 // there's a real checkmark to show.
                 isSeen
@@ -903,7 +903,7 @@ export default function ChatScreen({ navigation, route }) {
     const isSelected = selectedIds.has(item.id);
 
     // Only a message that arrives while this screen is open gets the
-    // entrance motion — history loaded on open, and older pages loaded by
+    // entrance motion, history loaded on open, and older pages loaded by
     // scrolling up, are marked "seen" without ever animating (see
     // seenMessageIdsRef above). Checked and marked in the same pass so a
     // re-render of the same item never replays it.
@@ -1072,10 +1072,10 @@ export default function ChatScreen({ navigation, route }) {
   );
 }
 
-// Long-press action sheet for a single message — Reply, Delete for
+// Long-press action sheet for a single message, Reply, Delete for
 // everyone (own messages only), Delete for me, Select multiple. Renders as
 // a small floating popup anchored to the exact point that was pressed
-// (WhatsApp-style), not a bottom sheet — clamped to stay fully on screen
+// (WhatsApp-style), not a bottom sheet, clamped to stay fully on screen
 // and flipped above the touch point if there isn't room below it (e.g. a
 // long-press near the composer).
 const ACTION_MENU_WIDTH = 210;
@@ -1104,7 +1104,7 @@ function MessageActionSheet({ message, anchor, currentUserId, onClose, onReply, 
         <View
           style={[
             styles.floatingMenu,
-            { top, left, width: ACTION_MENU_WIDTH, backgroundColor: colors.surface, borderColor: colors.border },
+            { top, left, width: ACTION_MENU_WIDTH, backgroundColor: colors.surface, borderColor: colors.surface },
             shadow(colors, 'float'),
           ]}
         >
@@ -1133,7 +1133,7 @@ function MessageActionSheet({ message, anchor, currentUserId, onClose, onReply, 
 }
 
 // How many lines a bubble shows before offering "Read more", and how many
-// more it reveals per tap. Segmented on purpose — the whole point of the
+// more it reveals per tap. Segmented on purpose, the whole point of the
 // fix this replaces is that a long review/message no longer dumps its
 // entire remaining length on screen the instant you tap once; each tap
 // only grows the bubble by one more chunk, same as the source review's
@@ -1144,8 +1144,8 @@ const EXPAND_STEP_LINES = 6;
 // Two-pass measurement: a message's real wrapped line count can't be read
 // off the visually-clamped <Text numberOfLines={n}> itself (RN only
 // reports back up to the lines it actually rendered), so a second,
-// invisible copy of the same text — same style, same width, no line
-// limit — is laid out once purely to learn the true total via
+// invisible copy of the same text, same style, same width, no line
+// limit, is laid out once purely to learn the true total via
 // onTextLayout. It's positioned absolutely inside this same wrapper so it
 // inherits the exact width the bubble gives the visible text, which is
 // what makes its line-wrapping match. Once totalLines is known this
@@ -1199,13 +1199,13 @@ function ExpandableMessageText({ text, textStyle, linkColor }) {
   );
 }
 
-// The "+" button's menu — attach a title, start a poll, or (1:1 chats only)
+// The "+" button's menu, attach a title, start a poll, or (1:1 chats only)
 // open the Minigames wheel. Built the same way as ChatMenu above.
 function ComposerMenu({ visible, onClose, onAttach, onPoll, onMinigames, colors }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={onClose}>
-        <View style={[styles.composerSheet, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'float')]}>
+        <View style={[styles.composerSheet, { backgroundColor: colors.surface, borderColor: colors.surface }, shadow(colors, 'float')]}>
           <TouchableOpacity style={styles.menuItem} onPress={onAttach}>
             <Film size={18} color={colors.primary} />
             <Text style={[styles.menuItemText, { color: colors.text }]}>Attach a title</Text>
@@ -1226,12 +1226,12 @@ function ComposerMenu({ visible, onClose, onAttach, onPoll, onMinigames, colors 
   );
 }
 
-// Header "⋮" menu — Clear chat + the disappearing-messages toggle.
+// Header "⋮" menu, Clear chat + the disappearing-messages toggle.
 function ChatMenu({ visible, onClose, onClearChat, disappearingOn, onToggleDisappearing, colors }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.menuBackdrop} activeOpacity={1} onPress={onClose}>
-        <View style={[styles.menuBox, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'float')]}>
+        <View style={[styles.menuBox, { backgroundColor: colors.surface, borderColor: colors.surface }, shadow(colors, 'float')]}>
           <TouchableOpacity style={styles.menuItem} onPress={onToggleDisappearing}>
             <Timer size={17} color={colors.primary} />
             <View style={{ flex: 1 }}>

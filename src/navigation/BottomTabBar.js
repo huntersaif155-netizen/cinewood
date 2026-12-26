@@ -50,7 +50,7 @@ export default function BottomTabBar({ state, descriptors, navigation, badgesByR
   return (
     <View
       onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
-      style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 8) }]}
+      style={[styles.bar, { backgroundColor: colors.bg, borderTopColor: colors.separator, paddingBottom: Math.max(insets.bottom, 8) }]}
     >
       {state.routes.map((route, index) => {
         const focused = state.index === index;
@@ -68,10 +68,10 @@ export default function BottomTabBar({ state, descriptors, navigation, badgesByR
         };
 
         return (
-          <TouchableOpacity key={route.key} onPress={onPress} style={styles.item} activeOpacity={0.7}>
+          <TouchableOpacity key={route.key} onPress={onPress} style={styles.item} activeOpacity={0.7} accessibilityRole="tab" accessibilityState={{ selected: focused }}>
             <View>
-              <Icon size={24} color={focused ? colors.primary : colors.textSecondary} />
-              {badge ? <View style={[styles.dot, { backgroundColor: colors.lost, borderColor: colors.surface }]} /> : null}
+              <Icon size={22} strokeWidth={focused ? 2.25 : 1.75} color={focused ? colors.primary : colors.textSecondary} />
+              {badge ? <View style={[styles.dot, { backgroundColor: colors.lost, borderColor: colors.bg }]} /> : null}
             </View>
             <Text style={{ fontFamily: 'Nunito-Bold', fontSize: 11, marginTop: 3, color: focused ? colors.primary : colors.textSecondary }}>
               {descriptors[route.key]?.options?.title ?? route.name}
@@ -85,7 +85,7 @@ export default function BottomTabBar({ state, descriptors, navigation, badgesByR
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute', top: -3, right: -7,
     width: 10, height: 10, borderRadius: 5, borderWidth: 2,

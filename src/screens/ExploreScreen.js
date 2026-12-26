@@ -22,7 +22,7 @@ import CollectionsCarousel from '../components/CollectionsCarousel';
 import LibraryRow from '../components/LibraryRow';
 import { useIsScreenFocused } from '../hooks/useIsScreenFocused';
 // Needed now that ExploreHome renders with headerShown: false (removing
-// the native header's "Explore" title bar) — without this, content
+// the native header's "Explore" title bar), without this, content
 // would sit flush under the status bar / notch since there's no longer
 // a header claiming that space.
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,7 +45,7 @@ const EXPLORE_CACHE_KEY = 'explore_sections_snapshot';
 // Last known "has the user crossed the 3-use threshold" flag, cached
 // locally so the Cfinder banner below renders at its final size on the
 // very first frame instead of always starting from the "new user" big
-// state and popping to small once the profile read comes back — that
+// state and popping to small once the profile read comes back, that
 // pop was the visible glitch. Once true, it's true forever, so this only
 // ever needs to move one direction.
 const CFINDER_FAMILIAR_CACHE_KEY = 'cfinder_banner_familiar';
@@ -67,13 +67,13 @@ export default function ExploreScreen({ navigation }) {
   const [sortBy, setSortBy] = useState('popularity.desc');
 
   // Personalized rows, built from the same shared taste engine Home and
-  // Cfinder use (see services/recommendations.js / tasteProfile.js) —
+  // Cfinder use (see services/recommendations.js / tasteProfile.js),
   // one profile, reused everywhere, rather than Explore inventing its own
   // opinion about what someone likes. Fetched independently of the
   // generic category rows below so a slow personalization read never
   // blocks the always-available Popular/Trending/etc. sections.
   const [forYou, setForYou] = useState({ becauseYouRated: null, genreRows: [], tagRows: [] });
-  // null = "don't know yet" (nothing cached, first launch ever) — the
+  // null = "don't know yet" (nothing cached, first launch ever), the
   // banner stays hidden for that one frame rather than guessing, since
   // guessing wrong is exactly the glitch this replaces. Everything after
   // the first launch resolves this synchronously from cache below.
@@ -87,8 +87,8 @@ export default function ExploreScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Slow, occasional shimmer sweep across the banner (not a hint — it's
-  // decorative "this is alive" motion, see Option A from the mockups) —
+  // Slow, occasional shimmer sweep across the banner (not a hint, it's
+  // decorative "this is alive" motion, see Option A from the mockups),
   // loops with a long pause between sweeps rather than constantly, so it
   // reads as a premium detail, not a distraction.
   const shimmerX = useRef(new Animated.Value(-1)).current;
@@ -109,7 +109,7 @@ export default function ExploreScreen({ navigation }) {
     const uid = auth.currentUser?.uid;
     if (!uid) return;
     // getRecommendationsForUser already applies Cinetune's blocked-genre
-    // filter internally (it fetches the settings itself) — no need to
+    // filter internally (it fetches the settings itself), no need to
     // filter again here.
     getRecommendationsForUser(uid)
       .then((rec) => setForYou({
@@ -130,7 +130,7 @@ export default function ExploreScreen({ navigation }) {
   };
 
   const liveLoadedRef = useRef({});
-  // Cinetune's blocked genres (services/cinetune.js) — kept in a ref
+  // Cinetune's blocked genres (services/cinetune.js), kept in a ref
   // alongside the state so loadSections (called from a couple of places,
   // not always freshly re-created) always reads the current value rather
   // than whatever was in scope when it was defined.
@@ -139,7 +139,7 @@ export default function ExploreScreen({ navigation }) {
   useEffect(() => { blockedGenreIdsRef.current = blockedGenreIds; }, [blockedGenreIds]);
 
   // One-time pre-check of the filter's genre chips from onboarding's
-  // picks — best-effort name matching against TMDb's genre vocabulary
+  // picks, best-effort name matching against TMDb's genre vocabulary
   // (a different, more granular list than the app's own GENRES), so any
   // that don't map cleanly (e.g. "Biography", which TMDb doesn't have)
   // are just silently skipped rather than causing an error.
@@ -152,18 +152,18 @@ export default function ExploreScreen({ navigation }) {
         const ids = preferred.map((name) => genreIdForName(name)).filter(Boolean);
         if (ids.length) setSelectedGenres(ids);
       }
-      // Same read, no extra cost — badgeStats.cfinderUsesTotal (already
+      // Same read, no extra cost, badgeStats.cfinderUsesTotal (already
       // tracked by recordCfinderUse in services/badges.js) decides which
       // version of the Cfinder banner shows below: the first few times,
       // it explains what the feature does; after that, someone who's
       // already used it three times doesn't need the pitch anymore, just
-      // a tight, premium way back in. This is the source of truth — the
+      // a tight, premium way back in. This is the source of truth, the
       // AsyncStorage flag above is only a same-session/first-paint guess
       // to avoid a flash; this always wins once it resolves.
       const familiar = (profile?.badgeStats?.cfinderUsesTotal || 0) >= 3;
       setCfinderIsFamiliar(familiar);
       if (familiar) AsyncStorage.setItem(CFINDER_FAMILIAR_CACHE_KEY, 'true').catch(() => {});
-      // Same doc, same read — no extra Firestore call. If sections have
+      // Same doc, same read, no extra Firestore call. If sections have
       // already loaded by the time this resolves, re-filter what's on
       // screen now rather than waiting for the next pull-to-refresh.
       const blocked = profile?.cinetune?.blockedGenreIds || [];
@@ -190,7 +190,7 @@ export default function ExploreScreen({ navigation }) {
           Object.keys(cached).forEach((id) => {
             // Cached sections can predate the user's current Cinetune
             // blocks (or were themselves cached before blockedGenreIds
-            // had loaded — see the mount-order note above), so a
+            // had loaded, see the mount-order note above), so a
             // previously-blocked title could otherwise flash back in
             // every time this screen mounts until the live fetch
             // catches up. Filter on the way out of the cache too, not
@@ -202,7 +202,7 @@ export default function ExploreScreen({ navigation }) {
           return next;
         });
       } catch {
-        // corrupt cache — ignore, live fetch will populate normally
+        // corrupt cache, ignore, live fetch will populate normally
       }
     });
   }, []);
@@ -255,7 +255,7 @@ export default function ExploreScreen({ navigation }) {
 
   const isFocused = useIsScreenFocused();
 
-  // Re-sync Cinetune settings on regaining focus (not just on mount) —
+  // Re-sync Cinetune settings on regaining focus (not just on mount),
   // otherwise blocking a genre in Cinetune and coming straight back here
   // wouldn't be reflected until the next full remount of this screen.
   const cinetuneLoadedOnceRef = useRef(false);
@@ -324,26 +324,26 @@ export default function ExploreScreen({ navigation }) {
         }
       >
         {/* Title row, filter icon, and search bar all now scroll away with
-            the rest of the content — previously kept in a fixed View
+            the rest of the content, previously kept in a fixed View
             outside the ScrollView (same reason the Cfinder banner was
             pinned: a preceding sibling can't move because of a later
             sibling's internal scroll), which ate a large, fixed chunk of
             vertical space on every screen regardless of scroll position. */}
         <View className="flex-row justify-between items-center px-4 pt-2 pb-2">
-          {/* Cinetune (services/cinetune.js) — moved out of the Filters
+          {/* Cinetune (services/cinetune.js), moved out of the Filters
               sheet's three-dot menu and into a real, visible button here,
               left of the filter icon that opens the genre chips. */}
           <TouchableOpacity
             className="flex-row items-center rounded-full border"
             style={[
-              { backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: 7, paddingHorizontal: SPACING.md, gap: 6 },
-              shadow(colors, 'subtle'),
+              { backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 7, paddingHorizontal: SPACING.md, gap: 6 },
+              null,
             ]}
             onPress={() => { Haptics.selectionAsync(); navigation.navigate('Cinetune'); }}
           >
             <SlidersVertical size={15} color={colors.primary} />
             {/* Custom-font text sitting flush against a rounded+bordered
-                pill gets its last glyph clipped on some Android builds —
+                pill gets its last glyph clipped on some Android builds,
                 the native layout box comes out a hair narrower than what
                 Nunito-Bold actually renders. A couple px of right padding
                 gives it room without visibly changing the pill. */}
@@ -351,7 +351,7 @@ export default function ExploreScreen({ navigation }) {
           </TouchableOpacity>
           <TouchableOpacity
             className="w-9 h-9 rounded-full border items-center justify-center"
-            style={[{ backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'subtle')]}
+            style={[{ backgroundColor: colors.surface, borderColor: colors.surface }, null]}
             onPress={() => { Haptics.selectionAsync(); setFiltersVisible(true); }}
           >
             <SlidersHorizontal size={17} color={colors.primary} />
@@ -359,14 +359,14 @@ export default function ExploreScreen({ navigation }) {
         </View>
 
         {/* The tab literally called "Explore" had no search entry point at
-            all before this — search only lived on Home. This is the
+            all before this, search only lived on Home. This is the
             expected first move on a discovery screen, so it goes right
             under the header, not buried behind a filter icon. */}
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => { Haptics.selectionAsync(); navigation.navigate('TMDbSearch'); }}
           className="flex-row items-center mx-4 mb-2 px-4 rounded-full border"
-          style={{ backgroundColor: colors.surface, borderColor: colors.border, height: 44 }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface, height: 44 }}
         >
           <Search size={17} color={colors.textSecondary} />
           <Text style={{ marginLeft: 10, ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>
@@ -374,21 +374,21 @@ export default function ExploreScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
 
-        {/* Cfinder — the "narrow it down for me" entry point, deliberately
+        {/* Cfinder, the "narrow it down for me" entry point, deliberately
             placed above the category rows since it's a different kind of
             discovery (a guided flow, not a lookup). Explains itself for
             the first few uses (a first-time visitor has no idea what
             "Cfinder" means); after cfinderUsesTotal reaches 3, someone who
             already knows what it does doesn't need the pitch repeated
-            every time they open Explore — the banner drops the headline/
+            every time they open Explore, the banner drops the headline/
             subtext entirely and condenses to a tight branded pill.
 
-            Fully theme-derived, not hardcoded dark colors — the base
+            Fully theme-derived, not hardcoded dark colors, the base
             gradient runs between colors.surface and colors.bg (so it's
             already the right lightness for the active light/dark mode
             and palette before anything else is layered on), a real
             BlurView gives it actual glass (not just a translucent color),
-            and text uses colors.text/textSecondary — which every palette
+            and text uses colors.text/textSecondary, which every palette
             already guarantees is legible against colors.bg, and this
             card's tint sits close to bg by design, so contrast holds up
             across every theme instead of assuming white text always
@@ -418,7 +418,7 @@ export default function ExploreScreen({ navigation }) {
                 paddingHorizontal: cfinderIsFamiliar ? 14 : 18,
               }}
             >
-              {/* Real glass, not just a translucent color — blurs
+              {/* Real glass, not just a translucent color, blurs
                   whatever's actually behind this card (the screen content
                   scrolling underneath), same BlurView already used for
                   ContentDetailScreen's lightbox elsewhere in the app. */}
@@ -428,7 +428,7 @@ export default function ExploreScreen({ navigation }) {
                 style={StyleSheet.absoluteFill}
               />
 
-              {/* Soft glow behind the icon — approximates a blurred radial
+              {/* Soft glow behind the icon, approximates a blurred radial
                   glow with a large, low-opacity circle rather than a real
                   blur, cheaper and good enough at this size. Color comes
                   from the theme's own primary, so it's on-brand for
@@ -509,7 +509,7 @@ export default function ExploreScreen({ navigation }) {
             )}
 
             {/* One carousel per top tag (services/tasteProfile.js) rather
-                than a single row blending several together — "loves
+                than a single row blending several together, "loves
                 heist movies" and "loves psychological thrillers" are two
                 different reasons to recommend two different things, and
                 merging them into one row was hiding that. */}
@@ -570,7 +570,7 @@ export default function ExploreScreen({ navigation }) {
                 </View>
               </View>
               {/* Collections lives right under Trending specifically (not
-                  first, not after everything) — its own carousel rather
+                  first, not after everything), its own carousel rather
                   than a banner, so browsing lists feels like browsing
                   titles instead of tapping into a separate feature. */}
               {id === 'trending' && <CollectionsCarousel navigation={navigation} />}
@@ -617,7 +617,7 @@ export default function ExploreScreen({ navigation }) {
               <Text style={{ color: colors.text, ...TYPOGRAPHY.captionBold, marginTop: SPACING.base, marginBottom: SPACING.sm }}>Year</Text>
               <TextInput
                 className="rounded-xl border p-3.5"
-                style={{ backgroundColor: colors.bg, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito' }}
+                style={{ backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text, fontFamily: 'Nunito' }}
                 placeholder="e.g. 2023"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="number-pad"
@@ -628,7 +628,7 @@ export default function ExploreScreen({ navigation }) {
               <Text style={{ color: colors.text, ...TYPOGRAPHY.captionBold, marginTop: SPACING.base, marginBottom: SPACING.sm }}>Minimum Rating (0-10)</Text>
               <TextInput
                 className="rounded-xl border p-3.5"
-                style={{ backgroundColor: colors.bg, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito' }}
+                style={{ backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text, fontFamily: 'Nunito' }}
                 placeholder="e.g. 7"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
@@ -639,7 +639,7 @@ export default function ExploreScreen({ navigation }) {
               <Text style={{ color: colors.text, ...TYPOGRAPHY.captionBold, marginTop: SPACING.base, marginBottom: SPACING.sm }}>Original Language (code)</Text>
               <TextInput
                 className="rounded-xl border p-3.5"
-                style={{ backgroundColor: colors.bg, borderColor: colors.border, color: colors.text, fontFamily: 'Nunito' }}
+                style={{ backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text, fontFamily: 'Nunito' }}
                 placeholder="e.g. en, ko, ja, hi"
                 placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"
@@ -666,7 +666,7 @@ export default function ExploreScreen({ navigation }) {
             <View style={{ marginTop: 20 }}>
               <TouchableOpacity
                 className="items-center py-3.5 rounded-xl"
-                style={[{ backgroundColor: colors.primary }, shadow(colors, 'card')]}
+                style={[{ backgroundColor: colors.primary }, null]}
                 onPress={applyFilters}
               >
                 <Text style={{ color: '#fff', ...TYPOGRAPHY.button }}>Apply Filters</Text>

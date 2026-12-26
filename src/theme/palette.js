@@ -1,12 +1,12 @@
 import { useTheme } from './ThemeContext';
 
-// Every color the app renders comes from here — no NativeWind color
+// Every color the app renders comes from here, no NativeWind color
 // classNames are used anywhere (confirmed: nothing in src/ uses
 // bg-primary/text-lost/etc.), so this JS object is the single source of
 // truth for theming, not global.css.
 //
 // Each entry is a full theme "pack": a light and dark variant sharing one
-// visual identity (mood, accent colors) — the user picks a pack in
+// visual identity (mood, accent colors), the user picks a pack in
 // Settings -> Theme, and light/dark mode (Settings -> Color Mode) still
 // switches independently within whichever pack they picked.
 export const PALETTES = {
@@ -28,7 +28,7 @@ export const PALETTES = {
   },
 
   // Near-black base, deep violet surfaces, blood-red primary with a muted
-  // silver secondary — desaturated enough that it reads moody rather than
+  // silver secondary, desaturated enough that it reads moody rather than
   // just "dark mode with a red accent."
   goth: {
     label: 'Goth',
@@ -47,7 +47,7 @@ export const PALETTES = {
     },
   },
 
-  // Soft, low-contrast pastels — dusty pink, lavender, sage — the "coffee
+  // Soft, low-contrast pastels, dusty pink, lavender, sage, the "coffee
   // shop Pinterest board" palette. Kept gentle in both variants rather
   // than snapping to a normal light/dark contrast ratio, since a harsh
   // dark mode would break the mood.
@@ -68,7 +68,7 @@ export const PALETTES = {
     },
   },
 
-  // Deep navy/teal with a bright cyan accent — clean, cool, "late night
+  // Deep navy/teal with a bright cyan accent, clean, cool, "late night
   // streaming session" rather than the warm coral of the default pack.
   ocean: {
     label: 'Ocean',
@@ -88,7 +88,7 @@ export const PALETTES = {
   },
 
   // Classic black-and-white film-noir grading with a single warm gold
-  // accent — everything else desaturated to near-grayscale so that gold
+  // accent, everything else desaturated to near-grayscale so that gold
   // (ratings, primary actions) is the only color that pops.
   noir: {
     label: 'Noir',
@@ -112,8 +112,24 @@ export const DEFAULT_PALETTE = 'matinee';
 
 // Reads the user's manual light/dark/system choice AND their chosen theme
 // pack via ThemeContext, so this always matches what's actually on screen.
+// Mixes two #RRGGBB colors. `amount` is how much of `b` goes into `a`.
+function mix(a, b, amount) {
+  const channel = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(channel(a, i) * (1 - amount) + channel(b, i) * amount))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 export function useThemeColors() {
   const { scheme, paletteId } = useTheme();
   const pack = PALETTES[paletteId] || PALETTES[DEFAULT_PALETTE];
-  return scheme === 'dark' ? pack.dark : pack.light;
+  const base = scheme === 'dark' ? pack.dark : pack.light;
+  // Derived layers, so every theme pack gets them without extra hand-picked colors.
+  return {
+    ...base,
+    surfaceElevated: mix(base.surface, base.text, 0.06), // sheets, menus
+    surfaceSecondary: mix(base.bg, base.surface, 0.5),   // quiet grouping
+    separator: mix(base.surface, base.text, 0.1),        // hairlines
+  };
 }

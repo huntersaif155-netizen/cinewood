@@ -56,15 +56,15 @@ export default function ChatsListScreen({ navigation }) {
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Long-press select mode — WhatsApp-style: tap-hold a direct chat to
+  // Long-press select mode, WhatsApp-style: tap-hold a direct chat to
   // select it, tap the trash icon that replaces the header to delete it.
   // "Delete" clears the chat history from just this user's side and removes
-  // it from just their own Chats list (clearChatForUser) — the other
+  // it from just their own Chats list (clearChatForUser), the other
   // member's copy is untouched. Only one conversation selectable at a time.
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [confirmVisible, setConfirmVisible] = useState(false);
 
-  // Search — friends only, reusing getFriends() via getFriendsForChatSearch
+  // Search, friends only, reusing getFriends() via getFriendsForChatSearch
   // rather than a new query. This is purely a "find someone in a long
   // friends list" picker: the full list loads the moment search opens,
   // and typing just filters it client-side.
@@ -80,7 +80,7 @@ export default function ChatsListScreen({ navigation }) {
     setConfirmVisible(false);
     setSelectedChatId(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Optimistic local removal — the listener will also reflect it once the
+    // Optimistic local removal, the listener will also reflect it once the
     // write lands, this just avoids the row lingering for a moment.
     setChats((prev) => prev.filter((c) => c.id !== id));
     clearChatForUser(id, user.uid).catch(() => {});
@@ -120,7 +120,7 @@ export default function ChatsListScreen({ navigation }) {
     });
   }, [navigation, colors.primary, colors.lost, colors.text, selectedChatId, searchOpen, handleDeletePress]);
 
-  // Cache-then-listen (see services/chatCache.js) — same reasoning as
+  // Cache-then-listen (see services/chatCache.js), same reasoning as
   // ChatScreen: shows the list you last saw instantly, instead of a
   // spinner every time this tab is opened while listenToUserChats' first
   // snapshot comes back over the network.
@@ -143,7 +143,7 @@ export default function ChatsListScreen({ navigation }) {
       if (list.length) setCachedChatList(user.uid, list);
 
       // The `members` map on each chat doc is a snapshot from whenever it
-      // was last synced (see openChat's resync below) — it can lag behind
+      // was last synced (see openChat's resync below), it can lag behind
       // someone's actual current name/photo until that chat is opened.
       // Patch the list-row display with everyone's current profile so the
       // thumbnail here is never stale, without touching the chat docs
@@ -168,7 +168,7 @@ export default function ChatsListScreen({ navigation }) {
     return unsub;
   }, [user?.uid]);
 
-  // Load the full friends list once, the moment search opens — not per
+  // Load the full friends list once, the moment search opens, not per
   // keystroke. Typing filters this client-side (see filteredFriends below).
   useEffect(() => {
     if (!searchOpen || !user) return;
@@ -193,7 +193,7 @@ export default function ChatsListScreen({ navigation }) {
   const openChat = async (chat) => {
     if (selectedChatId) {
       // Tapping any row while in select mode toggles selection instead of
-      // opening the chat — matches the long-press-then-tap-to-toggle
+      // opening the chat, matches the long-press-then-tap-to-toggle
       // pattern used for message multi-select elsewhere in the app.
       setSelectedChatId((id) => (id === chat.id ? null : chat.id));
       return;
@@ -205,7 +205,7 @@ export default function ChatsListScreen({ navigation }) {
     // Opening an *existing* conversation used to skip createOrGetDirectChat
     // entirely (that only ran for brand-new chats started from search), so
     // the resync fix there never actually applied to any chat someone
-    // already had — which is most chats. Fetching the friend's current
+    // already had, which is most chats. Fetching the friend's current
     // profile here, right before navigating, means the header and message
     // list always show whatever their photo/name actually is right now,
     // not whatever was cached on the chat doc whenever it was last synced.
@@ -237,7 +237,7 @@ export default function ChatsListScreen({ navigation }) {
   };
 
   // Opening a friend from search: jump into the existing direct chat if
-  // there is one, or create one fresh — same as tapping a friend anywhere
+  // there is one, or create one fresh, same as tapping a friend anywhere
   // else in the app.
   const openFriend = async (friend) => {
     if (!user) return;
@@ -246,7 +246,7 @@ export default function ChatsListScreen({ navigation }) {
     try {
       let chatId = friend.chatId;
       if (chatId) {
-        // Un-hides the chat if this user had previously deleted it — never
+        // Un-hides the chat if this user had previously deleted it, never
         // restores old messages, see clearChatForUser/unhideChatForUser.
         await unhideChatForUser(chatId, user.uid);
       } else {
@@ -274,7 +274,7 @@ export default function ChatsListScreen({ navigation }) {
     const otherId = !isGroup ? (item.memberIds || []).find((id) => id !== user.uid) : null;
     const other = otherId ? item.members?.[otherId] : null;
     const title = isGroup ? (item.groupName || 'Group chat') : (other?.name || 'Someone');
-    // `lastMessage` is shared by both participants on the chat doc — after
+    // `lastMessage` is shared by both participants on the chat doc, after
     // this user clears the chat (clearChatForUser sets clearedAt for just
     // them), it's still sitting there with the old text, since wiping it
     // outright would also blank the *other* person's preview, who hasn't
@@ -399,7 +399,7 @@ export default function ChatsListScreen({ navigation }) {
               </Text>
               <TouchableOpacity
                 className="rounded-full"
-                style={[{ marginTop: 20, backgroundColor: colors.primary, paddingHorizontal: 20, paddingVertical: 10 }, shadow(colors, 'card')]}
+                style={[{ marginTop: 20, backgroundColor: colors.primary, paddingHorizontal: 20, paddingVertical: 10 }, null]}
                 onPress={() => navigation.navigate('Home', { screen: 'Friends' })}
               >
                 <Text style={{ color: '#fff', fontFamily: 'Nunito-Bold' }}>Go to Friends</Text>

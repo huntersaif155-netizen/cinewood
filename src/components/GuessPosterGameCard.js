@@ -18,7 +18,7 @@ const REVEAL_DISPLAY_MS = 2800;
 
 // The crop viewport: a fixed square window that shows only a small,
 // zoomed-in slice of the full poster. Cleanest way to do this in RN without
-// a native image-manipulation lib — render the poster at ZOOM× the
+// a native image-manipulation lib, render the poster at ZOOM× the
 // viewport's size (same aspect ratio as a real poster, 2:3) inside an
 // `overflow: hidden` box, then shift it with a negative transform so only
 // the stored cropX/cropY window falls inside the box. cropX/cropY (0..1)
@@ -33,7 +33,7 @@ function CroppedPoster({ uri, cropX, cropY, colors, revealed }) {
   const offsetX = -cropX * (IMG_W - VIEWPORT);
   const offsetY = -cropY * (IMG_H - VIEWPORT);
   return (
-    <View style={[styles.viewport, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+    <View style={[styles.viewport, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
       {uri ? (
         <Image
           source={{ uri }}
@@ -119,7 +119,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
   }, [chatId, gameId]);
 
   // Same "advance only once the viewed round is actually revealed" pattern
-  // as HigherLowerGameCard — see its comment for why this is keyed off
+  // as HigherLowerGameCard, see its comment for why this is keyed off
   // round.revealed rather than currentRoundIndex.
   useEffect(() => {
     if (!game) return;
@@ -160,7 +160,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
   if (!game || viewIndex === null) {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <ActivityIndicator color={colors.primary} />
         </View>
       </Animated.View>
@@ -194,7 +194,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
     const isInvitee = myUid !== game.createdBy;
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <View style={styles.inviteHeader}>
             <LinearGradient colors={[colors.tertiary, colors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.inviteIcon}>
               <ImageIcon size={26} color="#fff" />
@@ -229,7 +229,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
   if (game.status === 'declined') {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <Text style={[styles.declinedText, { color: colors.textSecondary }]}>{otherName} isn't up for a game right now</Text>
         </View>
       </Animated.View>
@@ -242,7 +242,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
     const iWasCorrect = r.correctUids?.includes(myUid);
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
+        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
           {iWasCorrect && <Confetti />}
           <View style={styles.headerRow}>
             <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
@@ -296,7 +296,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
     const tied = myScore === otherScore;
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           {iWon && <Confetti />}
           {iWon && (
             <View style={[styles.trophyBadge, { backgroundColor: `${colors.secondary}26`, borderColor: `${colors.secondary}66` }]}>
@@ -331,7 +331,7 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
 
   return (
     <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
         <View style={styles.headerRow}>
           <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
             <Text style={[styles.roundLabel, { color: colors.primary }]}>Round {viewIndex + 1} of {game.totalRounds}</Text>
@@ -346,10 +346,10 @@ export default function GuessPosterGameCard({ message, currentUser, chatId }) {
         </View>
 
         {myGuess ? (
-          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
             <ActivityIndicator size="small" color={colors.primary} />
             <Text style={[styles.waitingText, { color: colors.textSecondary }]}>
-              Guess in — waiting for {otherName.split(' ')[0]}…
+              Guess in, waiting for {otherName.split(' ')[0]}…
             </Text>
           </View>
         ) : (

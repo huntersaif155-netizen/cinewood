@@ -52,7 +52,7 @@ export default function CinewoodLibraryScreen() {
     try {
       await clearUserLibrary(user.uid);
       // Every rating/watchlist-derived badge needs to silently re-lock now
-      // that there's nothing left to back it — same recompute the
+      // that there's nothing left to back it, same recompute the
       // single-item remove flow uses (see services/badges.js), just
       // triggered here instead.
       recomputeAndPersistBadgeStats(user.uid).then((stats) => stats && evaluateBadgeProgress(user.uid, stats)).catch(() => {});
@@ -79,7 +79,7 @@ export default function CinewoodLibraryScreen() {
       </Text>
 
       <View className="flex-row gap-3 px-4">
-        <View className="flex-1 items-center rounded-2xl border py-5 gap-1" style={[{ backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'subtle')]}>
+        <View className="flex-1 items-center rounded-2xl border py-5 gap-1" style={[{ backgroundColor: colors.surface, borderColor: colors.surface }, null]}>
           {loading ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -87,7 +87,7 @@ export default function CinewoodLibraryScreen() {
           )}
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>titles rated</Text>
         </View>
-        <View className="flex-1 items-center rounded-2xl border py-5 gap-1" style={[{ backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'subtle')]}>
+        <View className="flex-1 items-center rounded-2xl border py-5 gap-1" style={[{ backgroundColor: colors.surface, borderColor: colors.surface }, null]}>
           {loading ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -139,7 +139,7 @@ export default function CinewoodLibraryScreen() {
 
       <Modal visible={confirmVisible} transparent animationType="fade" onRequestClose={() => setConfirmVisible(false)}>
         <View className="flex-1 items-center justify-center p-5" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-          <View className="w-full rounded-2xl border p-5 items-center" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+          <View className="w-full rounded-2xl border p-5 items-center" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
             <View
               className="w-12 h-12 rounded-full items-center justify-center mb-2"
               style={{ backgroundColor: `${colors.lost}1F` }}

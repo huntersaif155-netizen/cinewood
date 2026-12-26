@@ -44,7 +44,7 @@ export default function PreviewPeek({ visible, kind, data, onClose, onOpen, onOp
                   animate={{ opacity: 1, scale: 1, translateY: 0 }}
                   exit={{ opacity: 0, scale: 0.9, translateY: 8 }}
                   transition={{ type: 'spring', damping: 16, mass: 0.7 }}
-                  style={[styles.card, isPerson && styles.cardPerson, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                  style={[styles.card, isPerson && styles.cardPerson, { backgroundColor: colors.surface, borderColor: colors.surface }]}
                 >
                   <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <X size={16} color={colors.textSecondary} />

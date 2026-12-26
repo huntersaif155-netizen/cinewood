@@ -83,7 +83,7 @@ function PublicProfileSkeleton({ colors }) {
       <View style={styles.header}>
         <SkeletonBlock width={AVATAR_SIZE} height={AVATAR_SIZE} radius={AVATAR_SIZE / 2} style={{ marginBottom: 10 }} />
         <SkeletonBlock width={140} height={20} radius={6} style={{ marginBottom: 16 }} />
-        <View style={[styles.heroRow, { backgroundColor: colors.surface, borderColor: colors.border, justifyContent: 'space-around' }]}>
+        <View style={[styles.heroRow, { backgroundColor: colors.surface, borderColor: colors.surface, justifyContent: 'space-around' }]}>
           <StatSkeleton /><StatSkeleton /><StatSkeleton />
         </View>
       </View>
@@ -106,7 +106,7 @@ function CompatibilityCardSkeleton({ colors }) {
   return (
     <View style={{
       borderRadius: 18, borderWidth: 1, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14,
-      backgroundColor: colors.surface, borderColor: colors.border,
+      backgroundColor: colors.surface, borderColor: colors.surface,
     }}>
       <SkeletonBlock width={46} height={46} radius={23} />
       <View style={{ flex: 1, gap: 6 }}>
@@ -484,7 +484,7 @@ export default function PublicProfileScreen({ navigation, route }) {
           </TouchableOpacity>
         )}
         {friendStatus === 'outgoing' && (
-          <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 8 }]}>
+          <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.surface, marginTop: 8 }]}>
             <Text style={[styles.pillMutedText, { color: colors.textSecondary }]}>Requested</Text>
           </View>
         )}
@@ -517,7 +517,7 @@ export default function PublicProfileScreen({ navigation, route }) {
         </View>
 
         <View style={styles.header}>
-          <View style={[styles.avatarWrap, shadow(colors, 'card')]}>
+          <View style={[styles.avatarWrap, null]}>
             {profile?.photoURL ? (
               <Image source={{ uri: profile.photoURL }} style={[styles.avatarImage, { borderColor: colors.bg }]} />
             ) : (
@@ -528,7 +528,7 @@ export default function PublicProfileScreen({ navigation, route }) {
           </View>
           <Text style={{ ...TYPOGRAPHY.heading, color: colors.text }}>{displayName}</Text>
 
-          <View style={[styles.heroRow, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'subtle')]}>
+          <View style={[styles.heroRow, { backgroundColor: colors.surface, borderColor: colors.surface }, null]}>
             {canSeeHoursWatched && <StatNumber value={totalHours} label="hours watched" />}
             {canSeeHoursWatched && canSeeRatings && <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />}
             {canSeeRatings && <StatNumber value={ratings.length} label="titles rated" />}
@@ -548,12 +548,12 @@ export default function PublicProfileScreen({ navigation, route }) {
           ) : (
             <View style={styles.actionsRow}>
               {friendStatus === 'friends' && (
-                <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <Text style={[styles.pillMutedText, { color: colors.textSecondary }]}>Friends</Text>
                 </View>
               )}
               {friendStatus === 'outgoing' && (
-                <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <Text style={[styles.pillMutedText, { color: colors.textSecondary }]}>Requested</Text>
                 </View>
               )}
@@ -566,7 +566,7 @@ export default function PublicProfileScreen({ navigation, route }) {
               {friendStatus === 'incoming' && (
                 <>
                   <TouchableOpacity
-                    style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                    style={[styles.pillMuted, { backgroundColor: colors.surface, borderColor: colors.surface }]}
                     disabled={actionBusy}
                     onPress={() => handleRespond(false)}
                   >
@@ -624,7 +624,7 @@ export default function PublicProfileScreen({ navigation, route }) {
 
         {topGenres.length > 0 && canSeeTaste && (
           <View style={{ paddingHorizontal: 24 }}>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>{isSelf ? 'Your Taste' : `${displayName}'s Taste`}</Text>
               <View style={styles.genreChipsRow}>
                 {topGenres.map((g) => (
@@ -692,7 +692,7 @@ export default function PublicProfileScreen({ navigation, route }) {
                   <TouchableOpacity
                     activeOpacity={0.85}
                     onPress={() => navigation.navigate('ListDetail', { listId: item.id })}
-                    style={{ width: 160, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 14 }}
+                    style={{ width: 160, borderRadius: 16, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface, padding: 14 }}
                   >
                     <ListMusic size={16} color={colors.primary} />
                     <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text, marginTop: 8 }} numberOfLines={2}>{item.title}</Text>

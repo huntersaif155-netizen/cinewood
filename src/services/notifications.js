@@ -6,12 +6,12 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
 // Which chat (if any) the user currently has open on THIS device, kept as
-// a plain in-memory value rather than read from Firestore — set/cleared
+// a plain in-memory value rather than read from Firestore, set/cleared
 // synchronously by ChatScreen on focus/blur (see setForegroundActiveChatId
 // below), so there's no network round trip in the way. notifyChatMembers
 // (services/db.js) already skips sending a push to someone whose Firestore
 // activeChatId matches the chat, but that's a read on the SENDER's device
-// and can only be as fresh as the recipient's last activeChatId write —
+// and can only be as fresh as the recipient's last activeChatId write,
 // there's an unavoidable window right as a chat opens/closes where it can
 // lag. This is the second, local layer: even if a push slips through for
 // the chat the user is already looking at, it's suppressed right here
@@ -21,7 +21,7 @@ export function setForegroundActiveChatId(chatId) {
   foregroundActiveChatId = chatId || null;
 }
 
-// Foreground behavior — show a banner/sound even while the app is open,
+// Foreground behavior, show a banner/sound even while the app is open,
 // UNLESS the notification is about the chat currently on screen.
 // (The in-app inbox/badge already updates live via Firestore listeners;
 // this is just so a push still shows if the app happens to be foregrounded.)
@@ -30,7 +30,8 @@ Notifications.setNotificationHandler({
     const data = notification.request?.content?.data || {};
     const isForOpenChat = data.type === 'message' && !!data.chatId && data.chatId === foregroundActiveChatId;
     return {
-      shouldShowAlert: !isForOpenChat,
+      shouldShowBanner: !isForOpenChat,
+      shouldShowList: !isForOpenChat,
       shouldPlaySound: !isForOpenChat,
       shouldSetBadge: false,
     };
@@ -63,8 +64,9 @@ export async function registerForPushNotificationsAsync(userId) {
   let token;
   try {
     ({ data: token } = await Notifications.getExpoPushTokenAsync({ projectId }));
-  } catch {
-    return null; // e.g. no FCM credentials configured yet on Android — see setup notes
+  } catch (err) {
+    console.warn('[push] could not get a token:', err?.message);
+    return null; // e.g. no FCM credentials configured yet on Android, see setup notes
   }
 
   if (userId && token) {
@@ -79,7 +81,7 @@ export async function registerForPushNotificationsAsync(userId) {
 
 // Sends a push through Expo's push API to one or more Expo push tokens.
 // Called client-side, right when the triggering action happens (new
-// rating, new message, etc) — no backend involved. Fire-and-forget:
+// rating, new message, etc), no backend involved. Fire-and-forget:
 // failures here should never block the Firestore write that triggered them.
 export async function sendPushNotifications(tokens, { title, body, data } = {}) {
   const validTokens = [
@@ -100,23 +102,26 @@ export async function sendPushNotifications(tokens, { title, body, data } = {}) 
   for (let i = 0; i < messages.length; i += CHUNK_SIZE) {
     const chunk = messages.slice(i, i + CHUNK_SIZE);
     try {
-      await fetch('https://exp.host/--/api/v2/push/send', {
+      const res = await fetch('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(chunk),
       });
+      // Expo can accept the request and still reject a message, so log why.
+      const result = await res.json();
+      console.log('[push] Expo response:', JSON.stringify(result));
     } catch {
-      // Best-effort — a friend's phone being offline shouldn't surface an
+      // Best-effort, a friend's phone being offline shouldn't surface an
       // error to the person who triggered the notification.
     }
   }
 }
 
 // Same set NotificationsScreen's own resolveType/handlePress use for
-// in-app taps (see screens/NotificationsScreen.js) — kept in sync so a
+// in-app taps (see screens/NotificationsScreen.js), kept in sync so a
 // push tap and an in-app tap on the same activity land in the same
 // place. list_* types store the list's id in `contentId` too (one field,
-// reused — see logActivity in services/db.js), same as in-app.
+// reused, see logActivity in services/db.js), same as in-app.
 const LIST_TYPES = new Set(['list_like', 'list_save', 'list_follow', 'list_new_item']);
 const CONTENT_TYPES = new Set(['rated', 'added_content', 'recommendation']);
 
@@ -126,7 +131,7 @@ function routeForNotification(data) {
   }
   if (data.type === 'wrapped') {
     // Deep-links straight into the Wrapped it announced (the previous
-    // month, by construction — see checkAndAnnounceMonthlyWrapped in
+    // month, by construction, see checkAndAnnounceMonthlyWrapped in
     // services/wrapped.js) rather than the Notifications list, whether
     // the app was closed, backgrounded, or already open.
     return {
@@ -143,7 +148,7 @@ function routeForNotification(data) {
   if (data.type === 'friend_request' || data.type === 'friend_accept') {
     return { screen: 'Home', params: { screen: 'Notifications' } };
   }
-  // No specific destination (or an older push missing contentId) —
+  // No specific destination (or an older push missing contentId),
   // the inbox is always a safe, relevant landing spot.
   return { screen: 'Home', params: { screen: 'Notifications' } };
 }

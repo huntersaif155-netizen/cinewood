@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { SkeletonBlock } from './Skeleton';
 
-// A single stat's placeholder — number-sized block stacked over a
+// A single stat's placeholder, number-sized block stacked over a
 // label-sized block, matching StatNumber's layout so nothing shifts when
 // the real number swaps in.
 export function StatSkeleton() {
@@ -14,7 +14,7 @@ export function StatSkeleton() {
   );
 }
 
-// Stands in for the bio text lines only — the display name above it
+// Stands in for the bio text lines only, the display name above it
 // renders synchronously (it's already on the local auth object), so it
 // never needs a placeholder of its own.
 export function BioSkeleton() {
@@ -26,15 +26,15 @@ export function BioSkeleton() {
   );
 }
 
-// Stands in for the "Your Taste" card — title + a row of chip-shaped
-// blocks — until myRatings has loaded and there's real genre/fun-fact
+// Stands in for the "Your Taste" card, title + a row of chip-shaped
+// blocks, until myRatings has loaded and there's real genre/fun-fact
 // data to derive it from.
 export function TasteCardSkeleton({ colors }) {
   return (
     <View
       style={{
         borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 20,
-        backgroundColor: colors.surface, borderColor: colors.border,
+        backgroundColor: colors.surface, borderColor: colors.surface,
       }}
     >
       <SkeletonBlock width={90} height={13} radius={4} style={{ marginBottom: 10 }} />
@@ -47,7 +47,7 @@ export function TasteCardSkeleton({ colors }) {
   );
 }
 
-// Stands in for RatingHistogram — same card shape (14 radius, bordered),
+// Stands in for RatingHistogram, same card shape (14 radius, bordered),
 // with a row of bars at varied heights so it reads as "a chart" rather
 // than a blank rectangle.
 export function HistogramSkeleton({ colors }) {
@@ -56,7 +56,7 @@ export function HistogramSkeleton({ colors }) {
     <View
       style={{
         borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 20, height: 130,
-        backgroundColor: colors.surface, borderColor: colors.border,
+        backgroundColor: colors.surface, borderColor: colors.surface,
         flexDirection: 'row', alignItems: 'flex-end', gap: 6,
       }}
     >
@@ -68,7 +68,7 @@ export function HistogramSkeleton({ colors }) {
 }
 
 // A horizontal row of poster-shaped placeholders, matching whatever
-// poster width the caller's grid is using — reused for both the ratings
+// poster width the caller's grid is using, reused for both the ratings
 // preview row and the watchlist preview row.
 export function PosterRowSkeleton({ posterWidth, count = 5, gap = 10 }) {
   return (

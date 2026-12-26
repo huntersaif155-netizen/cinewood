@@ -100,7 +100,7 @@ export default function CinetuneScreen({ navigation }) {
           .filter((w) => w.content);
         setProfile(buildTasteProfile(userRatings, watchlistWithContent));
       } catch {
-        // best-effort — screen still works for blocking even if the
+        // best-effort, screen still works for blocking even if the
         // taste-profile read fails (e.g. offline)
       } finally {
         setLoading(false);
@@ -124,7 +124,7 @@ export default function CinetuneScreen({ navigation }) {
 
   const toggleOverride = (dim, key, kind) => {
     Haptics.selectionAsync();
-    // kind is 'mute' or 'boost' — toggling one always clears the other for
+    // kind is 'mute' or 'boost', toggling one always clears the other for
     // that key, since "not this" and "boost" are mutually exclusive
     // opinions about the same signal.
     const otherKind = kind === 'mute' ? 'boosted' : 'muted';
@@ -173,7 +173,7 @@ export default function CinetuneScreen({ navigation }) {
           <View
             style={[
               { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, borderWidth: 1, borderColor: colors.border },
-              shadow(colors, 'card'),
+              null,
             ]}
           >
             <View className="flex-row items-center" style={{ gap: 8, marginBottom: 4 }}>
@@ -237,7 +237,7 @@ export default function CinetuneScreen({ navigation }) {
             <View
               style={[
                 { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, borderWidth: 1, borderColor: colors.border },
-                shadow(colors, 'card'),
+                null,
               ]}
             >
               {ranked.length === 0 ? (

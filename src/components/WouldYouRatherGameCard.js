@@ -16,7 +16,7 @@ const CARD_WIDTH = 330;
 const REVEAL_DISPLAY_MS = 2400;
 
 // One "which would you rather rewatch" poster option. Tapping it submits the
-// pick directly — there's no separate confirm step, matching how the
+// pick directly, there's no separate confirm step, matching how the
 // Higher/Lower guess buttons work.
 function PosterChoice({ title, onPress, disabled, colors, pickState }) {
   // pickState: null (idle, no one revealed yet) | 'me' | 'them' | 'both' | 'muted'
@@ -116,14 +116,14 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, viewIndex]);
 
-  // No timeout/expiry handling here on purpose — there's no score to get
+  // No timeout/expiry handling here on purpose, there's no score to get
   // stuck disputing and no pressure to resolve a round early; whoever opens
   // the chat next just picks and the round resolves normally.
 
   if (!game || viewIndex === null) {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <ActivityIndicator color={colors.primary} />
         </View>
       </Animated.View>
@@ -156,7 +156,7 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
     const isInvitee = myUid !== game.createdBy;
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <View style={styles.inviteHeader}>
             <LinearGradient colors={[colors.secondary, colors.tertiary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.inviteIcon}>
               <Sparkles size={24} color="#fff" />
@@ -191,7 +191,7 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
   if (game.status === 'declined') {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <Text style={[styles.declinedText, { color: colors.textSecondary }]}>{otherName} isn't up for a game right now</Text>
         </View>
       </Animated.View>
@@ -213,7 +213,7 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
     };
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
+        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
           {r.matched && <Confetti />}
           <View style={styles.headerRow}>
             <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
@@ -242,14 +242,14 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
     const pose = ratio >= 0.8 ? 'excited' : ratio >= 0.4 ? 'happy' : 'sleepy';
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           {ratio >= 0.8 && <Confetti />}
           <Buttercup size={84} pose={pose} />
           <Text style={[styles.finalTitle, { color: colors.text }]}>
             {matches} of {game.totalRounds} matches
           </Text>
           <Text style={[styles.finalSubtitle, { color: colors.textSecondary }]}>
-            {ratio >= 0.8 ? "You two are basically the same person 🎬" : ratio >= 0.4 ? 'Pretty solid taste overlap' : 'Very different taste — that\'s half the fun'}
+            {ratio >= 0.8 ? "You two are basically the same person 🎬" : ratio >= 0.4 ? 'Pretty solid taste overlap' : 'Very different taste, that\'s half the fun'}
           </Text>
         </View>
       </Animated.View>
@@ -263,7 +263,7 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
 
   return (
     <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
         <View style={styles.headerRow}>
           <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
             <Text style={[styles.roundLabel, { color: colors.primary }]}>Round {viewIndex + 1} of {game.totalRounds}</Text>
@@ -289,10 +289,10 @@ export default function WouldYouRatherGameCard({ message, currentUser, chatId })
         )}
 
         {myPick && (
-          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
             <ActivityIndicator size="small" color={colors.primary} />
             <Text style={[styles.waitingText, { color: colors.textSecondary }]}>
-              Picked — waiting for {otherName.split(' ')[0]}…
+              Picked, waiting for {otherName.split(' ')[0]}…
             </Text>
           </View>
         )}

@@ -123,7 +123,7 @@ export default function FriendsDropdown({ visible, onClose, user, navigation, on
       >
         <View
           className="flex-row items-center gap-2 rounded-xl border px-2 mb-1"
-          style={{ backgroundColor: colors.bg, borderColor: colors.border, paddingVertical: SPACING.sm }}
+          style={{ backgroundColor: colors.bg, borderColor: colors.separator, paddingVertical: SPACING.sm }}
         >
           <Search size={16} color={colors.textSecondary} />
           <TextInput
@@ -215,7 +215,7 @@ export default function FriendsDropdown({ visible, onClose, user, navigation, on
                 </Text>
                 {friends.length === 0 ? (
                   <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, padding: SPACING.md }}>
-                    No friends yet — search above.
+                    No friends yet, search above.
                   </Text>
                 ) : (
                   friends.slice(0, 6).map((f) => (

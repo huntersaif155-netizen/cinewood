@@ -20,9 +20,9 @@ function CountStat({ icon: Icon, count, colors }) {
   );
 }
 
-// Deliberately restrained — a cover, a title, who made it, and quiet counts.
+// Deliberately restrained, a cover, a title, who made it, and quiet counts.
 // No like/save buttons live on the card itself (that stays on ListDetail,
-// where engaging is a deliberate act, not a thumb-scroll reflex) — the
+// where engaging is a deliberate act, not a thumb-scroll reflex), the
 // point is to make browsing feel like flipping through curated shelves,
 // not scrolling a feed.
 export default function PublicListCard({ list, width, onPress }) {
@@ -35,7 +35,7 @@ export default function PublicListCard({ list, width, onPress }) {
       activeOpacity={0.85}
       onPress={() => { Haptics.selectionAsync(); onPress(list); }}
     >
-      <View style={[{ width, height: width * 1.1, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, shadow(colors, 'subtle')]}>
+      <View style={[{ width, height: width * 1.1, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, null]}>
         {cover ? (
           <Image source={{ uri: cover }} style={{ flex: 1 }} contentFit="cover" transition={150} cachePolicy="memory-disk" />
         ) : (

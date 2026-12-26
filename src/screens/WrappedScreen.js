@@ -21,7 +21,7 @@ const SWIPE_VELOCITY = 0.4;
 
 // --- small reusable pieces -------------------------------------------------
 
-// A couple of big soft color blobs behind the slide content — gives each
+// A couple of big soft color blobs behind the slide content, gives each
 // slide its own mood without needing per-slide illustration work. Cheap:
 // two Views, no animation loop of their own.
 function SlideBackdrop({ accent }) {
@@ -33,7 +33,7 @@ function SlideBackdrop({ accent }) {
   );
 }
 
-// A handful of tiny floating shapes — subtle, not a particle system. Each
+// A handful of tiny floating shapes, subtle, not a particle system. Each
 // one runs a single native-driver loop (translateY + opacity), staggered
 // by delay, and there are never more than 4 on screen at once anywhere in
 // this file, so this stays well inside "alive, not busy".
@@ -81,7 +81,7 @@ function FloatingDot({ left, top, size, delay, duration, accent }) {
   );
 }
 
-// Counts up from 0 to `value` once, when it (re)mounts — used for the big
+// Counts up from 0 to `value` once, when it (re)mounts, used for the big
 // numbers so they land with a little energy instead of just appearing.
 function AnimatedNumber({ value, style, decimals = 0, suffix = '' }) {
   const [display, setDisplay] = useState(0);
@@ -132,14 +132,14 @@ function Kicker({ children, colors }) {
 // route.params:
 //   period: 'month' | 'year'
 //   refDate?: ISO string
-//   userId?: string        — viewing someone ELSE's Wrapped (chat share)
+//   userId?: string       , viewing someone ELSE's Wrapped (chat share)
 //   userName?: string
-//   checkExpiry?: true     — only set by the bell/push handler for the
+//   checkExpiry?: true    , only set by the bell/push handler for the
 //                            monthly notification; gates the 5-day window
 //
 // Defaults to the current user's current-period Wrapped when nothing's
 // passed. Developer Tools passes explicit params to preview arbitrary
-// periods, and never sets checkExpiry — previews always work regardless
+// periods, and never sets checkExpiry, previews always work regardless
 // of the calendar.
 export default function WrappedScreen({ route, navigation }) {
   const colors = useThemeColors();
@@ -153,7 +153,7 @@ export default function WrappedScreen({ route, navigation }) {
   const firstName = (userName || 'Someone').split(' ')[0];
 
   // "Your" for the owner viewing their own Wrapped, "Saif's" for anyone
-  // else — this is the one distinction the whole chat-sharing feature
+  // else, this is the one distinction the whole chat-sharing feature
   // hinges on getting right everywhere below.
   const poss = (label) => (isOwner ? `Your ${label}` : `${firstName}'s ${label}`);
   const pronounPoss = isOwner ? 'your' : `${firstName}'s`;
@@ -289,7 +289,7 @@ export default function WrappedScreen({ route, navigation }) {
             <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text, marginTop: 16, textAlign: 'center' }} numberOfLines={2}>
               {data.lowestRated.content.name}
             </Text>
-            <View style={[styles.starBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.starBadge, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
               <ThumbsDown size={14} color={colors.textSecondary} />
               <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.textSecondary }}>{data.lowestRated.stars}/10</Text>
             </View>
@@ -371,7 +371,7 @@ export default function WrappedScreen({ route, navigation }) {
   useEffect(() => { cardsRef.current = cards; }, [cards]);
 
   // Reads current index/cards off refs rather than closing over the
-  // values from whichever render defined this function — panResponder
+  // values from whichever render defined this function, panResponder
   // below is created exactly once (via useRef) and keeps referencing
   // THIS SAME goTo forever, so goTo itself must never rely on stale
   // render-scoped variables like `index` or `cards` directly.
@@ -394,7 +394,7 @@ export default function WrappedScreen({ route, navigation }) {
 
   // One PanResponder handles BOTH tap-to-advance and swipe: a release with
   // very little movement is treated as a tap (which half of the screen it
-  // landed on decides the direction — using gesture.moveX/x0, the
+  // landed on decides the direction, using gesture.moveX/x0, the
   // PAGE-absolute touch position, not nativeEvent.locationX, which is
   // relative to whatever nested child view the finger actually landed on
   // and was never a reliable "which half of the screen" signal); a
@@ -459,7 +459,7 @@ export default function WrappedScreen({ route, navigation }) {
           {isOwner ? 'Nothing rated' : `${firstName} hasn't rated anything`} in {data.label || (period === 'year' ? 'this year' : 'this month')} yet
         </Text>
         <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>
-          {isOwner ? 'Rate a few titles and check back — this recomputes live, so there\'s nothing to "generate" ahead of time.' : 'Check back once they\'ve rated a few titles.'}
+          {isOwner ? 'Rate a few titles and check back, this recomputes live, so there\'s nothing to "generate" ahead of time.' : 'Check back once they\'ve rated a few titles.'}
         </Text>
       </View>
     );

@@ -28,7 +28,7 @@ function friendlyAuthError(code) {
   switch (code) {
     case 'auth/invalid-email': return 'That email address looks invalid.';
     case 'auth/email-already-in-use': return 'An account already exists with that email.';
-    case 'auth/weak-password': return 'Password is too weak — use at least 6 characters.';
+    case 'auth/weak-password': return 'Password is too weak, use at least 6 characters.';
     case 'auth/network-request-failed': return 'Network error. Check your connection.';
     default: return 'Something went wrong. Please try again.';
   }
@@ -141,7 +141,7 @@ export default function SignupScreen({ navigation }) {
         await sendEmailVerification(cred.user);
         setInfoMessage('Account created! A verification email is on its way.');
       } catch {
-        // Non-fatal — account still works without a verified email for now.
+        // Non-fatal, account still works without a verified email for now.
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSuccess(true);
@@ -311,7 +311,7 @@ export default function SignupScreen({ navigation }) {
 
           <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: colors.primary }, shadow(colors, 'card'), loading && styles.buttonDisabled]}
+              style={[styles.button, { backgroundColor: colors.primary }, null, loading && styles.buttonDisabled]}
               onPress={handleSignup}
               disabled={loading}
               activeOpacity={0.85}
@@ -335,7 +335,7 @@ export default function SignupScreen({ navigation }) {
           </View>
 
           <TouchableOpacity
-            style={[styles.googleButton, { backgroundColor: colors.surface, borderColor: colors.border }, googleLoading && styles.buttonDisabled]}
+            style={[styles.googleButton, { backgroundColor: colors.surface, borderColor: colors.surface }, googleLoading && styles.buttonDisabled]}
             onPress={handleGoogleSignIn}
             disabled={googleLoading}
             activeOpacity={0.85}

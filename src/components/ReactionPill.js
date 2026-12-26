@@ -37,7 +37,7 @@ export default function ReactionPill({
       activeOpacity={0.8}
       style={[
         styles.pill,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface, borderColor: colors.surface },
         active && { backgroundColor: `${resolvedColor}26`, borderColor: `${resolvedColor}88` },
       ]}
     >

@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import { Heart, Send, Gavel, Clock, MessageCircle, Trophy, Copy, Share2, Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
-// Easing MUST come from react-native-reanimated here, not react-native —
+// Easing MUST come from react-native-reanimated here, not react-native,
 // withTiming runs on the UI thread as a worklet, and react-native's Easing
 // functions aren't worklet-compatible (that's exactly this crash).
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, withSequence, FadeInUp, ZoomIn, Easing } from 'react-native-reanimated';
@@ -40,7 +40,7 @@ function timeLeft(deadlineIso) {
 function MessageBubble({ message, isMine, colors, index }) {
   return (
     <Animated.View
-      // Plays once per bubble, the moment it first mounts — which covers
+      // Plays once per bubble, the moment it first mounts, which covers
       // both cases: a stagger across every message already there when you
       // open the debate, AND a single bubble's own entrance the instant a
       // new one arrives live, since that's also a first mount. Capped
@@ -67,10 +67,10 @@ function MessageBubble({ message, isMine, colors, index }) {
   );
 }
 
-// Thicker, animated two-segment bar visualizing a vote split — used both
+// Thicker, animated two-segment bar visualizing a vote split, used both
 // for the final results AND live while voting is still open (fed straight
 // from the duel doc's running communityVoteCount*/judgeVoteCount* fields,
-// which the Worker updates on every single vote — see routes/votes.js —
+// which the Worker updates on every single vote, see routes/votes.js,
 // and which this screen already receives in real time via listenToDuel,
 // so "live" here costs nothing extra: no polling, no new endpoint).
 // Width is driven by reanimated's UI thread, same approach as
@@ -133,7 +133,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   const [duel, setDuel] = useState(null);
   const [profiles, setProfiles] = useState({});
   const [messages, setMessages] = useState([]);
-  // Optimistic, not-yet-confirmed-by-Firestore sends — same pattern as
+  // Optimistic, not-yet-confirmed-by-Firestore sends, same pattern as
   // ChatScreen's own composer. Reconciled away below once the live
   // listener's snapshot contains a real message with a matching
   // clientMessageId; removed outright if the send actually fails.
@@ -182,7 +182,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   }, [duel?.status, duelId]);
 
   // The celebration: pops once when you land on a duel you already know is
-  // finished and won, including returning to it later — not just the
+  // finished and won, including returning to it later, not just the
   // instant it resolves while you're sitting on the page. Guarded so it
   // fires exactly once per visit to this screen, not on every re-render.
   useEffect(() => {
@@ -200,23 +200,23 @@ export default function DuelDetailScreen({ route, navigation }) {
     const opponentName = myUid === uidA ? nameB : nameA;
     const message = won
       ? `🏆 I won my Cinewood Duel against ${opponentName} over ${duel.contentName}! Watch the debate and vote: ${results?.shareUrl || ''}`
-      : `🥊 Check out this Cinewood Duel over ${duel.contentName} — ${nameA} vs ${nameB}: ${results?.shareUrl || ''}`;
+      : `🥊 Check out this Cinewood Duel over ${duel.contentName}, ${nameA} vs ${nameB}: ${results?.shareUrl || ''}`;
     try {
       await Share.share({ message });
     } catch {
-      // user dismissed the share sheet — nothing to do
+      // user dismissed the share sheet, nothing to do
     }
   };
 
   // Drop any optimistic message once the live listener's real snapshot
-  // contains a message with the same clientMessageId — the authoritative
+  // contains a message with the same clientMessageId, the authoritative
   // copy takes over at that point, same id so the list doesn't visibly jump.
   useEffect(() => {
     setPendingMessages((prev) => prev.filter((p) => !messages.some((m) => m.clientMessageId === p.clientMessageId)));
   }, [messages]);
 
   // Same reconciliation for the vote: once the real listener catches up,
-  // the optimistic placeholder is redundant — drop it.
+  // the optimistic placeholder is redundant, drop it.
   useEffect(() => {
     if (myVote) setOptimisticVote(null);
   }, [myVote]);
@@ -227,7 +227,7 @@ export default function DuelDetailScreen({ route, navigation }) {
 
   const isContestant = duel?.contestants?.includes(myUid);
   const [uidA, uidB] = duel?.contestants || [];
-  // Contestant names need their own fetch (see the effect above) — while
+  // Contestant names need their own fetch (see the effect above), while
   // that's still in flight, show a quiet placeholder instead of a real-
   // looking-but-wrong "Them" for both sides, and don't let anyone vote
   // against a side whose name hasn't actually loaded yet.
@@ -238,7 +238,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   const displayVote = myVote || optimisticVote;
 
   const handleSend = useCallback(async () => {
-    // No gate on a prior send here on purpose — same reasoning as
+    // No gate on a prior send here on purpose, same reasoning as
     // ChatScreen's handleSend. A new message typed while the last one is
     // still in flight goes out immediately; its own bubble shows a
     // dimmed/pending state until the live listener confirms it (see
@@ -319,7 +319,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   };
 
   // Heart "burst": a quick overshoot pop on the icon plus a ring that
-  // expands and fades out behind it — only on the way TO liked, unliking
+  // expands and fades out behind it, only on the way TO liked, unliking
   // just settles back down with no burst (it's a removal, not a moment).
   const heartScale = useSharedValue(1);
   const ringScale = useSharedValue(0.6);
@@ -355,7 +355,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   }));
 
   if (!duel) {
-    // No spinner (removed per request) — a plain static skeleton shape of
+    // No spinner (removed per request), a plain static skeleton shape of
     // the header that's about to render, so entering the screen doesn't
     // flash an empty view or a loading ceremony. The live listener usually
     // resolves within a beat, so this is only ever on screen briefly.
@@ -383,7 +383,7 @@ export default function DuelDetailScreen({ route, navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
           {duel.posterUrl ? (
             // Not a true cross-screen shared-element morph from the Arena
-            // card you tapped — that needs a dedicated transition library
+            // card you tapped, that needs a dedicated transition library
             // (react-navigation-shared-element, or reanimated's
             // sharedTransitionTag on a newer reanimated/react-native-screens
             // pairing than what's confirmed installed here) wired up and
@@ -415,7 +415,7 @@ export default function DuelDetailScreen({ route, navigation }) {
           </View>
         </View>
 
-        {/* Action row — each icon sits in its own grounded chip (consistent
+        {/* Action row, each icon sits in its own grounded chip (consistent
             filled background) instead of loose floating glyphs, and doubles
             as where the "I'm Done" action lives now instead of a full-width
             footer button. */}
@@ -496,7 +496,7 @@ export default function DuelDetailScreen({ route, navigation }) {
 
       {/* ---- Footer: composer (ongoing, contestant) ---- */}
       {/* "I'm Done" now lives in the header's action row (see above), not
-          here — one less thing stacked above the keyboard. */}
+          here, one less thing stacked above the keyboard. */}
       {duel.status === 'ongoing' && isContestant ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SPACING.sm, paddingHorizontal: SPACING.base, paddingTop: SPACING.sm, paddingBottom: SPACING.base }}>
@@ -511,7 +511,7 @@ export default function DuelDetailScreen({ route, navigation }) {
             <TouchableOpacity
               onPress={handleSend}
               disabled={!draft.trim()}
-              style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: !draft.trim() ? 0.4 : 1 }, shadow(colors, 'subtle')]}
+              style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: !draft.trim() ? 0.4 : 1 }, null]}
             >
               <Send size={17} color="#fff" />
             </TouchableOpacity>
@@ -527,7 +527,7 @@ export default function DuelDetailScreen({ route, navigation }) {
             <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.tertiary }}>{timeLeft(duel.votingDeadline)}</Text>
           </View>
 
-          {/* Live for everyone watching — contestants, voters, and anyone
+          {/* Live for everyone watching, contestants, voters, and anyone
               who's already voted all see the same real-time split, driven
               straight off the duel doc (see VoteBar's comment above). */}
           <VoteBar
@@ -542,11 +542,11 @@ export default function DuelDetailScreen({ route, navigation }) {
           {isContestant ? (
             <View className="flex-row items-center justify-center" style={{ gap: 4 }}>
               <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>Waiting on the jury</Text>
-              <InfoButton title="Why can't I vote?" message="Contestants can't vote in their own Duel — only other Cinewood users decide the winner." />
+              <InfoButton title="Why can't I vote?" message="Contestants can't vote in their own Duel, only other Cinewood users decide the winner." />
             </View>
           ) : displayVote ? (
             // Shown the instant a tap lands (optimisticVote), not after the
-            // round-trip — see handleVote.
+            // round-trip, see handleVote.
             <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.success, textAlign: 'center' }}>
               You voted for {displayVote.votedFor === uidA ? nameA : nameB}
             </Text>
@@ -632,7 +632,7 @@ export default function DuelDetailScreen({ route, navigation }) {
             </View>
             <Text style={{ ...TYPOGRAPHY.heading, color: colors.text, textAlign: 'center' }}>You won the Duel! 🎉</Text>
             <Text style={{ ...TYPOGRAPHY.body, color: colors.textSecondary, textAlign: 'center', marginTop: 6 }}>
-              The jury has spoken — your take on {duel.contentName} came out on top{myUid === uidA ? ` against ${nameB}` : ` against ${nameA}`}.
+              The jury has spoken, your take on {duel.contentName} came out on top{myUid === uidA ? ` against ${nameB}` : ` against ${nameA}`}.
             </Text>
 
             <TouchableOpacity

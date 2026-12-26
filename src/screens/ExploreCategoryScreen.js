@@ -209,7 +209,7 @@ export default function ExploreCategoryScreen({ navigation, route }) {
         <TouchableOpacity
           style={[
             styles.filterBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.surface },
             usingCustomFilters && { backgroundColor: colors.primary, borderColor: colors.primary },
           ]}
           onPress={() => { Haptics.selectionAsync(); setFiltersVisible(true); }}
@@ -266,7 +266,7 @@ export default function ExploreCategoryScreen({ navigation, route }) {
                     key={g.id}
                     style={[
                       styles.genreChip,
-                      { backgroundColor: colors.bg, borderColor: colors.border },
+                      { backgroundColor: colors.bg, borderColor: colors.separator },
                       selectedGenres.includes(g.id) && { backgroundColor: `${colors.primary}1F`, borderColor: colors.primary },
                     ]}
                     onPress={() => toggleGenre(g.id)}
@@ -286,7 +286,7 @@ export default function ExploreCategoryScreen({ navigation, route }) {
 
               <Text style={[styles.filterLabel, { color: colors.text }]}>Year</Text>
               <TextInput
-                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
                 placeholder="e.g. 2023"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="number-pad"
@@ -296,7 +296,7 @@ export default function ExploreCategoryScreen({ navigation, route }) {
 
               <Text style={[styles.filterLabel, { color: colors.text }]}>Minimum Rating (0-10)</Text>
               <TextInput
-                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
                 placeholder="e.g. 7"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
@@ -306,7 +306,7 @@ export default function ExploreCategoryScreen({ navigation, route }) {
 
               <Text style={[styles.filterLabel, { color: colors.text }]}>Original Language (code)</Text>
               <TextInput
-                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.border, color: colors.text }]}
+                style={[styles.filterInput, { backgroundColor: colors.bg, borderColor: colors.separator, color: colors.text }]}
                 placeholder="e.g. en, ko, ja, hi"
                 placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"

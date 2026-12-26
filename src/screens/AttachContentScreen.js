@@ -13,7 +13,7 @@ import { ensureContentDoc, getAllContent } from '../services/db';
 import { auth } from '../services/firebase';
 
 // Picks a title to drop into a chat as a content card. Searches your own
-// library first (instant, no network) and TMDb underneath — same source
+// library first (instant, no network) and TMDb underneath, same source
 // TMDbSearchScreen uses, but selecting here returns you to the chat instead
 // of opening the detail page.
 export default function AttachContentScreen({ navigation, route }) {
@@ -95,7 +95,7 @@ export default function AttachContentScreen({ navigation, route }) {
 
   const renderLibraryItem = ({ item }) => (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}
       activeOpacity={0.8}
       onPress={() => pickFromLibrary(item)}
     >
@@ -113,7 +113,7 @@ export default function AttachContentScreen({ navigation, route }) {
         </Text>
         <View style={styles.addRow}>
           <Send size={13} color={colors.primary} />
-          <Text style={[styles.addText, { color: colors.primary }]}>Already in library — tap to send</Text>
+          <Text style={[styles.addText, { color: colors.primary }]}>Already in library, tap to send</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -121,7 +121,7 @@ export default function AttachContentScreen({ navigation, route }) {
 
   const renderTmdbItem = ({ item }) => (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}
       activeOpacity={0.8}
       onPress={() => pickFromTmdb(item)}
       disabled={pickingId === item.tmdbId}
@@ -144,7 +144,7 @@ export default function AttachContentScreen({ navigation, route }) {
           ) : (
             <>
               <CloudDownload size={13} color={colors.primary} />
-              <Text style={[styles.addText, { color: colors.primary }]}>From TMDb — tap to add &amp; send</Text>
+              <Text style={[styles.addText, { color: colors.primary }]}>From TMDb, tap to add &amp; send</Text>
             </>
           )}
         </View>
@@ -159,7 +159,7 @@ export default function AttachContentScreen({ navigation, route }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={styles.searchWrap}>
-        <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <Search size={17} color={colors.textSecondary} />
           <TextInput
             style={[styles.input, { color: colors.text }]}

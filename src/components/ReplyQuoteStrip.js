@@ -15,7 +15,7 @@ export default function ReplyQuoteStrip({ replyTo, mode = 'bubble', isMine, colo
       style={[
         styles.strip,
         mode === 'compose'
-          ? { backgroundColor: colors.surface, borderColor: colors.border, borderLeftColor: colors.primary }
+          ? { backgroundColor: colors.surface, borderColor: colors.surface, borderLeftColor: colors.primary }
           : {
               borderLeftColor: isMine ? 'rgba(255,255,255,0.6)' : colors.primary,
               backgroundColor: isMine ? 'rgba(255,255,255,0.14)' : `${colors.primary}14`,

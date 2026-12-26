@@ -12,11 +12,12 @@ import { auth } from '../services/firebase';
 import { getUserProfile } from '../services/db';
 import { isDeveloperEmail } from '../services/usageLogger';
 import { useThemeColors, PALETTES } from '../theme/palette';
-import { TYPOGRAPHY, RADIUS, shadow } from '../theme/tokens';
+import { TYPOGRAPHY, RADIUS } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
 import Constants from 'expo-constants';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../config/legal';
-import SettingsRow from '../components/SettingsRow';
+import Section from '../components/ui/Section';
+import ListRow from '../components/ui/ListRow';
 import WatchRegionModal from '../components/WatchRegionModal';
 import { getWatchRegion, setWatchRegion, WATCH_REGIONS } from '../services/watchRegion';
 
@@ -44,7 +45,7 @@ const SECTIONS = [
       { key: 'cinewoodLibrary', Icon: Library, label: 'Cinewood Library', screen: 'CinewoodLibrary' },
       // Was previously unreachable: WatchRegionModal and getWatchRegion/
       // setWatchRegion in services/watchRegion.js were fully built but
-      // had no entry point anywhere — the region used for "where to
+      // had no entry point anywhere, the region used for "where to
       // watch" on a title's page (ContentDetailScreen) was permanently
       // stuck at the US default. This is that entry point.
       { key: 'watchRegion', Icon: Globe, label: 'Watch Region', modal: 'watchRegion' },
@@ -88,7 +89,7 @@ function AccountHeader({ navigation, colors, user, username }) {
       from={{ opacity: 0, translateY: -10 }}
       animate={{ opacity: 1, translateY: 0 }}
       transition={{ type: 'timing', duration: 260 }}
-      style={{ marginHorizontal: 16, marginBottom: 10 }}
+      style={{ marginHorizontal: 20 }}
     >
       <Pressable
         onPress={() => {
@@ -100,10 +101,7 @@ function AccountHeader({ navigation, colors, user, username }) {
           alignItems: 'center',
           padding: 16,
           borderRadius: RADIUS.card,
-          borderWidth: 1,
-          borderColor: colors.border,
           backgroundColor: colors.surface,
-          ...shadow(colors, 'card'),
         }}
       >
         {user?.photoURL ? (
@@ -141,65 +139,6 @@ function AccountHeader({ navigation, colors, user, username }) {
         </View>
 
         <ChevronRight size={19} color={colors.textSecondary} />
-      </Pressable>
-    </MotiView>
-  );
-}
-
-function ThemePreviewCard({ navigation, colors, paletteId, mode }) {
-  const palette = PALETTES[paletteId] || PALETTES.matinee;
-  const modeLabel = THEME_LABELS[mode] || THEME_LABELS.system;
-
-  return (
-    <MotiView
-      from={{ opacity: 0, translateY: 8 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 280, delay: 120 }}
-      style={{ marginHorizontal: 16, marginTop: 2, marginBottom: 10 }}
-    >
-      <Pressable
-        onPress={() => {
-          Haptics.selectionAsync();
-          navigation.navigate('Theme');
-        }}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          padding: 14,
-          borderRadius: RADIUS.card,
-          backgroundColor: colors.bg,
-          borderWidth: 1,
-          borderColor: colors.border,
-        }}
-      >
-        <View
-          style={{
-            width: 70,
-            height: 44,
-            borderRadius: 12,
-            padding: 6,
-            justifyContent: 'flex-end',
-            backgroundColor: palette.dark.bg,
-            borderWidth: 1,
-            borderColor: `${palette.dark.primary}66`,
-            overflow: 'hidden',
-          }}
-        >
-          <View style={{ width: 32, height: 4, borderRadius: 2, backgroundColor: palette.dark.text, marginBottom: 4 }} />
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {palette.swatch.map((swatch, index) => (
-              <View key={index} style={{ width: 12, height: 6, borderRadius: 3, backgroundColor: swatch }} />
-            ))}
-          </View>
-        </View>
-
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.text }}>{palette.label}</Text>
-          <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: 1 }}>
-            {modeLabel} color mode · Tap to change
-          </Text>
-        </View>
-        <ChevronRight size={18} color={colors.textSecondary} />
       </Pressable>
     </MotiView>
   );
@@ -295,12 +234,10 @@ export default function SettingsScreen({ navigation }) {
     if (row.screen) navigation.navigate(row.screen);
   };
 
-  let rowIndex = 0;
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ paddingTop: 16, paddingBottom: 40 }}
+      contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 }}
       showsVerticalScrollIndicator={false}
     >
       <AccountHeader
@@ -311,52 +248,27 @@ export default function SettingsScreen({ navigation }) {
       />
 
       {sections.map((section) => (
-        <View key={section.title}>
-          <Text
-            style={{
-              ...TYPOGRAPHY.captionBold,
-              color: colors.textSecondary,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-              paddingHorizontal: 20,
-              paddingTop: 12,
-              paddingBottom: 6,
-            }}
-          >
-            {section.title}
-          </Text>
-          {section.rows.map((row) => {
-            const index = rowIndex++;
-            return (
-              <React.Fragment key={row.key}>
-                <SettingsRow
-                  Icon={row.Icon}
-                  label={row.label}
-                  danger={row.danger}
-                  value={
-                    row.key === 'colorMode'
-                      ? THEME_LABELS[mode]
-                      : row.key === 'theme'
-                        ? PALETTES[paletteId]?.label
-                        : row.key === 'watchRegion'
-                          ? WATCH_REGIONS.find((r) => r.code === regionCode)?.label || regionCode
-                          : undefined
-                  }
-                  index={index}
-                  onPress={() => handleRowPress(row)}
-                />
-                {row.key === 'theme' && (
-                  <ThemePreviewCard
-                    navigation={navigation}
-                    colors={colors}
-                    paletteId={paletteId}
-                    mode={mode}
-                  />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </View>
+        <Section key={section.title} title={section.title} grouped style={{ marginTop: 24 }}>
+          {section.rows.map((row, i) => (
+            <ListRow
+              key={row.key}
+              Icon={row.Icon}
+              label={row.label}
+              danger={row.danger}
+              last={i === section.rows.length - 1}
+              value={
+                row.key === 'colorMode'
+                  ? THEME_LABELS[mode]
+                  : row.key === 'theme'
+                    ? PALETTES[paletteId]?.label
+                    : row.key === 'watchRegion'
+                      ? WATCH_REGIONS.find((r) => r.code === regionCode)?.label || regionCode
+                      : undefined
+              }
+              onPress={() => { Haptics.selectionAsync(); handleRowPress(row); }}
+            />
+          ))}
+        </Section>
       ))}
 
       <AppInfoCard colors={colors} />

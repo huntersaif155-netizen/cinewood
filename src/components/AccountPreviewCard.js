@@ -4,7 +4,7 @@ import { MotiView, MotiText } from 'moti';
 import { User, Mail, Lock, Check } from 'lucide-react-native';
 import { TYPOGRAPHY } from '../theme/tokens';
 
-// Shows the account "coming to life" as the person types — an avatar with
+// Shows the account "coming to life" as the person types, an avatar with
 // their initial, their name and email updating live, and the password step
 // flipping to a checkmark once it's valid (never revealing the password
 // itself).
@@ -17,7 +17,7 @@ export default function AccountPreviewCard({ name, email, passwordValid, colors 
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: 'timing', duration: 400 }}
       className="rounded-3xl border p-5 mb-6"
-      style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+      style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
     >
       <View className="flex-row items-center gap-4">
         <MotiView

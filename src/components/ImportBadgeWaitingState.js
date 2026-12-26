@@ -7,7 +7,7 @@ import Buttercup from './Buttercup';
 // Shown instead of the real badge grid while users/{uid}.importJob is
 // still pending (see getImportJobStatus/startImportBadgeWindow in
 // services/badges.js). The underlying badge data is already correct by
-// this point — this is purely about not revealing it yet, so a person who
+// this point, this is purely about not revealing it yet, so a person who
 // just bulk-imported their IMDb history gets to explore the app first
 // instead of being hit with a wall of unlock modals the moment they land.
 export default function ImportBadgeWaitingState({ readyAt, isSelf }) {
@@ -27,11 +27,11 @@ export default function ImportBadgeWaitingState({ readyAt, isSelf }) {
       </Text>
       <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 19, maxWidth: 280 }}>
         {isSelf
-          ? "Badges from everything you imported are being counted up. Go explore the app for a bit — we'll have them ready soon."
+          ? "Badges from everything you imported are being counted up. Go explore the app for a bit, we'll have them ready soon."
           : "Their badges from a recent import are still settling. Check back in a bit."}
       </Text>
       {remainingLabel && (
-        <View style={{ marginTop: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 6, paddingHorizontal: 14 }}>
+        <View style={{ marginTop: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.surface, paddingVertical: 6, paddingHorizontal: 14 }}>
           <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary }}>{remainingLabel}</Text>
         </View>
       )}

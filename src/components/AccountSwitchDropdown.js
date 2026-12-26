@@ -14,7 +14,7 @@ const MENU_WIDTH = 260;
 const ROW_HEIGHT = 56;
 
 // Quick, one-tap account switcher that lives right next to the display
-// name on the Profile screen — the full accounts list (add/remove) still
+// name on the Profile screen, the full accounts list (add/remove) still
 // lives on SwitchAccountScreen; this is just the fast path for "I have 2-3
 // accounts on this device, let me hop to the other one" without leaving
 // the tab. Reuses the same accountSwitcher service SwitchAccountScreen
@@ -40,7 +40,7 @@ export default function AccountSwitchDropdown({ displayName, colors, navigation,
   });
 
   const currentUid = auth.currentUser?.uid;
-  // Current account always on top, exactly as asked — everything else
+  // Current account always on top, exactly as asked, everything else
   // keeps the order accountSwitcher.js already hands back (most-recently-
   // used first).
   const ordered = [...accounts].sort((a, b) => {
@@ -120,7 +120,7 @@ export default function AccountSwitchDropdown({ displayName, colors, navigation,
                 style={{
                   position: 'absolute', top, left, width: MENU_WIDTH,
                   borderRadius: RADIUS.md, borderWidth: 1, overflow: 'hidden',
-                  backgroundColor: colors.surface, borderColor: colors.border,
+                  backgroundColor: colors.surface, borderColor: colors.surface,
                   ...shadow(colors, 'float'),
                 }}
               >

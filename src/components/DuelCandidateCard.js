@@ -10,7 +10,7 @@ import { auth } from '../services/firebase';
 import { startDuel, ignoreDuelCandidate, challengeDuelCandidate } from '../services/duelsApi';
 
 // One open candidate from GET /v1/duels/candidates. `candidate.userA`/`userB`
-// are the sorted-uid pair the Worker stores (design §2) — this component
+// are the sorted-uid pair the Worker stores (design §2), this component
 // doesn't care which is "me", it just finds whichever side matches the
 // signed-in uid for display order (me first, friend second).
 export default function DuelCandidateCard({ candidate, friendProfile, onStarted, onIgnored, onChallenged, index = 0 }) {
@@ -70,7 +70,7 @@ export default function DuelCandidateCard({ candidate, friendProfile, onStarted,
   return (
     <Animated.View
       entering={FadeInDown.delay(Math.min(index * 45, 360)).duration(260).easing(Easing.out(Easing.cubic))}
-      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, flexDirection: 'row', gap: SPACING.md }, shadow(colors, 'subtle')]}
+      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, flexDirection: 'row', gap: SPACING.md }, null]}
     >
       {candidate.posterUrl ? (
         <Image source={{ uri: candidate.posterUrl }} style={{ width: 56, height: 84, borderRadius: RADIUS.sm }} contentFit="cover" cachePolicy="memory-disk" />
@@ -100,7 +100,7 @@ export default function DuelCandidateCard({ candidate, friendProfile, onStarted,
             ? `Waiting on ${friendProfile?.name || 'them'} to accept`
             : theyChallenged
               ? `${friendProfile?.name || 'They'} challenged you to a Duel`
-              : `${candidate.diff.toFixed(1)} pts apart — pick a side`}
+              : `${candidate.diff.toFixed(1)} pts apart, pick a side`}
         </Text>
 
         <View className="flex-row" style={{ gap: SPACING.sm, marginTop: SPACING.sm }}>

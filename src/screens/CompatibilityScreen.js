@@ -30,7 +30,7 @@ function SectionTitle({ children, Icon, colors }) {
 
 function EmptyCard({ children, colors }) {
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, alignItems: 'center', paddingVertical: 22 }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, alignItems: 'center', paddingVertical: 22 }]}>
       <Info size={18} color={colors.textSecondary} style={{ marginBottom: 6 }} />
       <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, textAlign: 'center' }}>{children}</Text>
     </View>
@@ -169,7 +169,7 @@ function GenreBar({ row, colors, isLast }) {
 // never bleed into its neighbor the way the old loose flex:1 columns did.
 function StatCell({ value, label, colors }) {
   return (
-    <View style={[styles.statCell, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+    <View style={[styles.statCell, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
       <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text }} numberOfLines={1}>
         {value}
       </Text>
@@ -262,7 +262,7 @@ export default function CompatibilityScreen({ navigation, route }) {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
-        <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'float')]}>
+        <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.surface }, shadow(colors, 'float')]}>
           <View style={[styles.heroCircle, { borderColor: colors.primary, backgroundColor: `${colors.primary}12` }]}>
             <Text style={{ fontFamily: 'Fredoka-SemiBold', fontSize: 26, color: colors.primary }}>
               {tasteMatchPercent != null ? `${tasteMatchPercent}%` : '-'}
@@ -283,7 +283,7 @@ export default function CompatibilityScreen({ navigation, route }) {
         <View style={styles.section}>
           <SectionTitle Icon={TrendingUp} colors={colors}>Rating Similarity</SectionTitle>
           {ratingSimilarityGraph.length > 0 ? (
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
               {ratingSimilarityGraph.slice(0, 8).map((item, i, arr) => (
                 <AgreementRow key={item.contentId} item={item} colors={colors} isLast={i === arr.length - 1} />
               ))}
@@ -333,7 +333,7 @@ export default function CompatibilityScreen({ navigation, route }) {
         <View style={styles.section}>
           <SectionTitle colors={colors}>Genre Overlap</SectionTitle>
           {genreOverlap.length > 0 ? (
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
               {genreOverlap.slice(0, 8).map((row, i, arr) => (
                 <GenreBar key={row.genre} row={row} colors={colors} isLast={i === arr.length - 1} />
               ))}

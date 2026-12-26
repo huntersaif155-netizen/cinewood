@@ -16,7 +16,7 @@ const TABS = [
   { key: 'duels', label: 'Duels' },
 ];
 
-// Wrapped has no scheduled server-side generation to check — like the
+// Wrapped has no scheduled server-side generation to check, like the
 // rest of this app's derived data (badges, rarity stats), it's computed
 // live every time it's viewed. So "does the monthly/yearly wrap work"
 // isn't a question of whether some job ran; it's just calling
@@ -36,7 +36,7 @@ function WrappedPreviewTab({ navigation, colors }) {
       </View>
       <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, lineHeight: 18, marginBottom: 8 }}>
         Wrapped is computed live from your own ratings, not generated on a
-        schedule — these open it directly with today's date, for whichever
+        schedule, these open it directly with today's date, for whichever
         period, so you can confirm the computation itself is correct
         without waiting for a real month/year boundary.
       </Text>
@@ -49,7 +49,7 @@ function WrappedPreviewTab({ navigation, colors }) {
       </Pressable>
       <Pressable
         onPress={() => openPreview('year')}
-        style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 14, paddingVertical: 13, alignItems: 'center' }}
+        style={{ backgroundColor: colors.surface, borderColor: colors.surface, borderWidth: 1, borderRadius: 14, paddingVertical: 13, alignItems: 'center' }}
       >
         <Text style={{ color: colors.text, ...TYPOGRAPHY.bodySmallBold }}>Preview This Year's Wrap</Text>
       </Pressable>
@@ -67,7 +67,7 @@ export default function DeveloperToolsScreen({ navigation }) {
         style={{
           flexDirection: 'row', marginHorizontal: 16, marginTop: 12, marginBottom: 4,
           padding: 4, borderRadius: 14, borderWidth: 1,
-          backgroundColor: colors.surface, borderColor: colors.border,
+          backgroundColor: colors.surface, borderColor: colors.surface,
         }}
       >
         {TABS.map((t) => {

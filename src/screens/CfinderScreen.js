@@ -3,11 +3,11 @@ import {
   View, Text, TouchableOpacity, ScrollView, Animated, FlatList, StyleSheet,
 } from 'react-native';
 // The core react-native SafeAreaView doesn't actually apply safe-area
-// insets on Android (effectively an iOS-only no-op there) — this screen
+// insets on Android (effectively an iOS-only no-op there), this screen
 // has no navigator header of its own (headerShown: false) to fall back
 // on, so its custom top row was rendering straight under the status bar
 // on Android. react-native-safe-area-context's version works correctly
-// cross-platform and is a drop-in replacement — no other changes needed.
+// cross-platform and is a drop-in replacement, no other changes needed.
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Icons from 'lucide-react-native';
@@ -34,7 +34,7 @@ const MOOD_LABELS = Object.fromEntries(
   CFINDER_STEPS.find((s) => s.key === 'mood').options.map((o) => [o.value, o.label])
 );
 
-// Playful reaction per step, just for personality — not tied to correctness
+// Playful reaction per step, just for personality, not tied to correctness
 // of the answer, just keeps Buttercup feeling present through the flow.
 const STEP_POSES = ['pointing', 'thinking', 'happy', 'pointing', 'thinking', 'happy', 'pointing', 'excited', 'proud'];
 
@@ -68,10 +68,10 @@ export default function CfinderScreen({ navigation }) {
     }).catch(() => setPhase('quiz'));
   }, [user?.uid]);
 
-  const isTransitioningRef = useRef(false); // brief debounce only — see changeStep
+  const isTransitioningRef = useRef(false); // brief debounce only, see changeStep
 
   // stepIndex changes happen synchronously here, NOT inside an
-  // Animated.timing(...).start() completion callback like before — those
+  // Animated.timing(...).start() completion callback like before, those
   // callbacks aren't guaranteed to always fire on every device/RN version,
   // and when one didn't, isTransitioningRef stayed stuck `true` forever,
   // silently swallowing every future tap on Back (and Next) with zero
@@ -134,7 +134,7 @@ export default function CfinderScreen({ navigation }) {
       const [res] = await Promise.all([
         tagStep('runCfinderSearch', runCfinderSearch(user.uid, answers)),
         tagStep('recordCfinderUsage', recordCfinderUsage(user.uid, user.email)),
-        // Minimum thinking-time so the overlay never just flashes by —
+        // Minimum thinking-time so the overlay never just flashes by,
         // makes the "working hard for you" feeling land even when TMDb
         // responds fast.
         new Promise((resolve) => setTimeout(resolve, 2600)),
@@ -142,7 +142,7 @@ export default function CfinderScreen({ navigation }) {
       setResults(res);
       recordCfinderUse(user.uid).then((stats) => stats && evaluateBadgeProgress(user.uid, stats)).catch(() => {});
       // Kept around for 5 days so the person who ran it (not just anyone
-      // they shared it with) can find these again from Home — see
+      // they shared it with) can find these again from Home, see
       // "Your Cfinder Recommendations" there.
       saveCfinderRun(user.uid, { answers, picks: res.picks }).catch(() => {});
       // Brief "thinking-exit" phase so CfinderThinkingOverlay gets to play
@@ -151,10 +151,10 @@ export default function CfinderScreen({ navigation }) {
       setPhase('thinking-exit');
       setTimeout(() => setPhase('results'), 300);
     } catch (err) {
-      // Previously this was a bare `catch {}` — the actual error was
+      // Previously this was a bare `catch {}`, the actual error was
       // thrown away, so a search that kept failing gave no way to tell
       // why (and looked identical to someone just tapping the button
-      // again). Logged AND shown in the toast now — the real error text
+      // again). Logged AND shown in the toast now, the real error text
       // (not a generic guess) is what actually tells us whether this is
       // TMDb, Firestore, or something else, since it wasn't reproducible
       // from just "it goes back to the quiz."
@@ -162,13 +162,13 @@ export default function CfinderScreen({ navigation }) {
       setToast({
         icon: 'AlertTriangle',
         title: "Couldn't get picks",
-        subtitle: err?.message ? String(err.message) : 'Unknown error — check your connection and try again.',
+        subtitle: err?.message ? String(err.message) : 'Unknown error, check your connection and try again.',
       });
       setPhase('quiz');
     }
   };
 
-  // Multi-select "don't recommend again" — long-press enters select mode
+  // Multi-select "don't recommend again", long-press enters select mode
   // and selects that card; tapping others while active toggles them; the
   // bottom bar confirms or cancels. Single-card dismiss (the X button on
   // each card, handled inside CfinderResultCard) uses the same
@@ -204,7 +204,7 @@ export default function CfinderScreen({ navigation }) {
 
   const startOver = async () => {
     Haptics.selectionAsync();
-    // Re-check the limit BEFORE going back into the quiz — previously this
+    // Re-check the limit BEFORE going back into the quiz, previously this
     // just reset straight to the quiz, so on a 4th run someone would
     // answer all 9 questions again only to be told "out of runs" at the
     // very last step. Since "Start Over" happens without leaving/
@@ -250,7 +250,7 @@ export default function CfinderScreen({ navigation }) {
         answers,
         picks: results.picks,
       });
-      setToast({ icon: 'Send', title: 'Shared!', subtitle: `Sent to ${chatMeta?.title || 'the chat'} — visible for 5 days.` });
+      setToast({ icon: 'Send', title: 'Shared!', subtitle: `Sent to ${chatMeta?.title || 'the chat'}, visible for 5 days.` });
     } catch {
       setToast({ icon: 'AlertTriangle', title: "Couldn't share", subtitle: 'Give it another try in a moment.' });
     }
@@ -319,7 +319,7 @@ export default function CfinderScreen({ navigation }) {
 
               {results.foundFewer && (
                 <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: SPACING.sm }}>
-                  Found {results.picks.length} solid matches — narrower than the {results.requestedCount} you asked for, but every one fits.
+                  Found {results.picks.length} solid matches, narrower than the {results.requestedCount} you asked for, but every one fits.
                 </Text>
               )}
 
@@ -359,13 +359,13 @@ export default function CfinderScreen({ navigation }) {
             <View style={{ alignItems: 'center', paddingTop: 40 }}>
               <Buttercup size={70} pose="sleepy" />
               <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption, marginTop: 10, textAlign: 'center' }}>
-                Couldn't find a great match for that exact combo — try loosening a filter or two.
+                Couldn't find a great match for that exact combo, try loosening a filter or two.
               </Text>
             </View>
           }
         />
         {selectedIds && (
-          <View style={[styles.selectBar, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'float')]}>
+          <View style={[styles.selectBar, { backgroundColor: colors.surface, borderColor: colors.surface }, shadow(colors, 'float')]}>
             <TouchableOpacity onPress={() => setSelectedIds(null)} hitSlop={8}>
               <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.captionBold }}>Cancel</Text>
             </TouchableOpacity>
@@ -396,7 +396,7 @@ export default function CfinderScreen({ navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {/* The failure toast previously only rendered in the 'results' phase
-          branch above — but a failed search sends phase back to 'quiz',
+          branch above, but a failed search sends phase back to 'quiz',
           not 'results', so the toast state was being set on every failure
           and never actually shown. That's why this used to look like a
           silent, unexplained bounce back to "how many picks?" instead of

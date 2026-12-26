@@ -143,7 +143,7 @@ export default function FranchiseScreen({ route, navigation }) {
         delayLongPress={320}
         onPress={() => openTitle(item, open)}
             className="flex-row items-center rounded-2xl border overflow-hidden"
-            style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+            style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
           >
             <View style={{ width: 28, alignItems: 'center' }}>
               <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary }}>{index + 1}</Text>

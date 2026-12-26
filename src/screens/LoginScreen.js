@@ -112,7 +112,7 @@ export default function LoginScreen({ navigation }) {
     }
     try {
       await sendPasswordResetEmail(auth, email.trim());
-      setInfoMessage('Password reset link sent — check your inbox.');
+      setInfoMessage('Password reset link sent, check your inbox.');
     } catch (err) {
       setFormError(friendlyAuthError(err.code));
     }
@@ -202,7 +202,7 @@ export default function LoginScreen({ navigation }) {
 
           <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: colors.primary }, shadow(colors, 'card'), loading && styles.buttonDisabled]}
+              style={[styles.button, { backgroundColor: colors.primary }, null, loading && styles.buttonDisabled]}
               onPress={handleLogin}
               disabled={loading}
               activeOpacity={0.85}
@@ -226,7 +226,7 @@ export default function LoginScreen({ navigation }) {
           </View>
 
           <TouchableOpacity
-            style={[styles.googleButton, { backgroundColor: colors.surface, borderColor: colors.border }, googleLoading && styles.buttonDisabled]}
+            style={[styles.googleButton, { backgroundColor: colors.surface, borderColor: colors.surface }, googleLoading && styles.buttonDisabled]}
             onPress={handleGoogleSignIn}
             disabled={googleLoading}
             activeOpacity={0.85}

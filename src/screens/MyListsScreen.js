@@ -29,7 +29,7 @@ function ListCard({ list, onPress }) {
       activeOpacity={0.85}
       onPress={() => { Haptics.selectionAsync(); onPress(list); }}
     >
-      <View style={[{ width: CARD_WIDTH, height: CARD_WIDTH * 1.15, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, shadow(colors, 'subtle')]}>
+      <View style={[{ width: CARD_WIDTH, height: CARD_WIDTH * 1.15, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, null]}>
         {cover ? (
           <Image source={{ uri: cover }} style={{ flex: 1 }} contentFit="cover" transition={150} cachePolicy="memory-disk" />
         ) : (
@@ -58,7 +58,7 @@ export default function MyListsScreen({ navigation }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const liveLoadedRef = useRef(false);
 
-  // Cache-then-refresh, same pattern as Home/Profile — own lists rarely
+  // Cache-then-refresh, same pattern as Home/Profile, own lists rarely
   // change between visits, so a blocking skeleton every single time was
   // pure friction. Show the last-known set instantly, refresh underneath.
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function MyListsScreen({ navigation }) {
         setLists(cached.lists || []);
         setLoading(false);
       } catch {
-        // corrupt cache — ignore, live fetch will populate normally
+        // corrupt cache, ignore, live fetch will populate normally
       }
     });
   }, []);

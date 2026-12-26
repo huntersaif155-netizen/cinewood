@@ -28,7 +28,7 @@ function resultLabel(duel) {
   return 'Winner decided';
 }
 
-// A row in the Arena feed — one GET /v1/duels entry. Vote/like/message
+// A row in the Arena feed, one GET /v1/duels entry. Vote/like/message
 // counts come straight off the duel doc's maintained counters (design §6),
 // never computed here.
 export default function DuelCard({ duel, namesByUid, onPress, index = 0, staggerEntrance = true }) {
@@ -46,7 +46,7 @@ export default function DuelCard({ duel, namesByUid, onPress, index = 0, stagger
       staggerEntrance={staggerEntrance}
       onPress={() => onPress?.(duel)}
       accessibilityLabel={`Open Duel: ${duel.contentName}`}
-      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.sm }, shadow(colors, 'subtle')]}
+      style={[{ backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.sm }, null]}
     >
       {duel.posterUrl ? (
         <Image source={{ uri: duel.posterUrl }} style={{ width: 52, height: 78, borderRadius: RADIUS.sm }} contentFit="cover" cachePolicy="memory-disk" />
@@ -59,7 +59,7 @@ export default function DuelCard({ duel, namesByUid, onPress, index = 0, stagger
           <Text style={{ ...TYPOGRAPHY.titleSmall, color: colors.text, flex: 1 }} numberOfLines={1}>{duel.contentName}</Text>
           {/* Keyed on status+result so a crossfade plays whenever a card's
               state actually changes (e.g. a pull-to-refresh catches a duel
-              moving from "Voting" to "Finished") — React treats the key
+              moving from "Voting" to "Finished"), React treats the key
               change as a fresh element, which is what entering/exiting
               need to trigger here, rather than one pill-color snapping. */}
           <Animated.View

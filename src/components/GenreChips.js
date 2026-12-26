@@ -17,7 +17,7 @@ export default function GenreChips({ selected = [], onToggle }) {
             onPress={() => onToggle(g)}
             style={[
               styles.chip,
-              { borderColor: colors.border, backgroundColor: colors.surface },
+              { borderColor: colors.surface, backgroundColor: colors.surface },
               active && { backgroundColor: `${colors.primary}1F`, borderColor: colors.primary },
             ]}
           >

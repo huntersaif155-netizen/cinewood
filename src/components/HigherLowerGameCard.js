@@ -17,7 +17,7 @@ const CARD_WIDTH = 330;
 const REVEAL_DISPLAY_MS = 2600; // how long the "was it higher or lower" result sits on screen before advancing
 
 // A guess button that springs down slightly on press for a bit more
-// tactile weight than a plain TouchableOpacity — used for the two big
+// tactile weight than a plain TouchableOpacity, used for the two big
 // Higher/Lower actions.
 function PressableScale({ onPress, disabled, style, children }) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -61,7 +61,7 @@ function TitleRow({ title, colors, hideRating, ratingOverride }) {
         {title.year && <Text style={[styles.titleYear, { color: colors.textSecondary }]}>{title.year}</Text>}
       </View>
       {hideRating ? (
-        <View style={[styles.ratingBadge, styles.hiddenBadge, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+        <View style={[styles.ratingBadge, styles.hiddenBadge, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
           <Text style={[styles.hiddenBadgeText, { color: colors.textSecondary }]}>?</Text>
         </View>
       ) : (
@@ -104,12 +104,12 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
   }, [chatId, gameId]);
 
   // Advances the locally-displayed round only once the round it's leaving
-  // behind is actually revealed — lets us show a "was it higher or lower"
+  // behind is actually revealed, lets us show a "was it higher or lower"
   // beat for whoever's screen just caught up, whether that's the guesser
   // who triggered the reveal or the other player opening the chat later.
   //
   // Driven off "is the round AT viewIndex revealed", not off
-  // currentRoundIndex changing — on the final round the game just flips to
+  // currentRoundIndex changing, on the final round the game just flips to
   // 'completed' without currentRoundIndex moving, so comparing indices alone
   // would silently skip that last reveal.
   useEffect(() => {
@@ -117,8 +117,8 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
 
     if (viewIndex === null) {
       const targetIndex = game.status === 'completed' ? game.totalRounds - 1 : game.currentRoundIndex;
-      // Bootstrapping into an already-finished (or already-revealed) round —
-      // e.g. reopening a completed game, or the card remounting mid-game —
+      // Bootstrapping into an already-finished (or already-revealed) round,
+      // e.g. reopening a completed game, or the card remounting mid-game,
       // shouldn't replay a reveal beat that already happened.
       if (game.rounds?.[String(targetIndex)]?.revealed) shownRevealRef.current = targetIndex;
       setViewIndex(targetIndex);
@@ -146,7 +146,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
   }, [game, viewIndex]);
 
   // Lazily nudges a stuck round along if it's been sitting past the
-  // timeout — harmless no-op if it isn't actually expired.
+  // timeout, harmless no-op if it isn't actually expired.
   useEffect(() => {
     if (!game || game.status !== 'active') return;
     const activatedMs = game.activatedAt?.toDate ? game.activatedAt.toDate().getTime() : 0;
@@ -158,7 +158,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
   if (!game || viewIndex === null) {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <ActivityIndicator color={colors.primary} />
         </View>
       </Animated.View>
@@ -192,7 +192,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
     const isInvitee = myUid !== game.createdBy;
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <View style={styles.inviteHeader}>
             <LinearGradient
               colors={[colors.primary, colors.secondary]}
@@ -237,7 +237,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
   if (game.status === 'declined') {
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           <Text style={[styles.declinedText, { color: colors.textSecondary }]}>
             {otherName} isn't up for a game right now
           </Text>
@@ -254,7 +254,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
     const iWasCorrect = r.correctUids?.includes(myUid);
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
+        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary, transform: [{ scale: revealScale }] }]}>
           {iWasCorrect && <Confetti />}
           <View style={styles.headerRow}>
             <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
@@ -315,7 +315,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
     const tied = myScore === otherScore;
     return (
       <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+        <View style={[styles.card, styles.centerPad, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
           {iWon && <Confetti />}
           {iWon && (
             <View style={[styles.trophyBadge, { backgroundColor: `${colors.secondary}26`, borderColor: `${colors.secondary}66` }]}>
@@ -350,7 +350,7 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
 
   return (
     <Animated.View style={[styles.wrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary }]}>
         <View style={styles.headerRow}>
           <View style={[styles.roundPill, { backgroundColor: `${colors.primary}1F` }]}>
             <Text style={[styles.roundLabel, { color: colors.primary }]}>Round {viewIndex + 1} of {game.totalRounds}</Text>
@@ -369,10 +369,10 @@ export default function HigherLowerGameCard({ message, currentUser, chatId }) {
         <TitleRow title={round.titleB} colors={colors} hideRating />
 
         {myGuess ? (
-          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+          <View style={[styles.waitingRow, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
             <ActivityIndicator size="small" color={colors.primary} />
             <Text style={[styles.waitingText, { color: colors.textSecondary }]}>
-              You guessed {myGuess} — waiting for {otherName.split(' ')[0]}…
+              You guessed {myGuess}, waiting for {otherName.split(' ')[0]}…
             </Text>
           </View>
         ) : (

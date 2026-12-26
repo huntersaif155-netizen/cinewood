@@ -150,7 +150,7 @@ export default function ActorScreen({ route, navigation }) {
             ) : (
               <View
                 className="items-center justify-center"
-                style={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, marginBottom: SPACING.sm, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface }}
+                style={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, marginBottom: SPACING.sm, borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.surface }}
               >
                 <User size={28} color={colors.textSecondary} />
               </View>

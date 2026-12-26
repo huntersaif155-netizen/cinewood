@@ -11,7 +11,7 @@ import { TYPOGRAPHY } from '../theme/tokens';
 import { fetchLatestUpdate, isNewerVersion, openApkUrl } from '../services/updateService';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-// Cap the inline preview to half the screen — a changelog longer than that
+// Cap the inline preview to half the screen, a changelog longer than that
 // used to just keep growing the card, pushing the actual "Download Update"
 // button further and further down (or off the initial screen entirely) on
 // a big release. Full text is always still reachable via "See more".
@@ -73,7 +73,7 @@ export default function AppUpdatesScreen() {
   const onRefresh = () => { setRefreshing(true); load(); };
   const hasUpdate = isNewerVersion(update);
   // The Text still lays out at its true, unclipped height even though its
-  // parent visually clips it (overflow: 'hidden') — so this tells us
+  // parent visually clips it (overflow: 'hidden'), so this tells us
   // whether the changelog actually overflows the 50%-screen preview,
   // without needing a second offscreen measurement pass.
   const isOverflowing = changelogHeight > COLLAPSED_MAX_HEIGHT;
@@ -98,7 +98,7 @@ export default function AppUpdatesScreen() {
       refreshControl={<RefreshControl tintColor={colors.primary} refreshing={refreshing} onRefresh={onRefresh} />}
     >
       {hasUpdate ? (
-        <View className="rounded-2xl border p-5" style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+        <View className="rounded-2xl border p-5" style={{ backgroundColor: colors.surface, borderColor: colors.surface }}>
           <View
             className="flex-row items-center gap-1 self-start rounded-full border px-2.5 py-1"
             style={{ backgroundColor: colors.bg, borderColor: `${colors.primary}4D` }}
@@ -110,7 +110,7 @@ export default function AppUpdatesScreen() {
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: 2 }}>Released {update.releaseDate}</Text>
 
           {!!update.changelog && (
-            <View className="rounded-xl border p-3.5 mt-5" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
+            <View className="rounded-xl border p-3.5 mt-5" style={{ backgroundColor: colors.bg, borderColor: colors.separator }}>
               <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, marginBottom: 6 }}>
                 WHAT'S NEW
               </Text>

@@ -53,7 +53,7 @@ export default function PeopleOnCinewoodScreen({ navigation }) {
   const [statusByUser, setStatusByUser] = useState({});
   const [loading, setLoading] = useState(true);
   // The full list is already loaded client-side, so "search" here is a
-  // local filter — but it's still debounced (300ms, matching FriendsScreen's
+  // local filter, but it's still debounced (300ms, matching FriendsScreen's
   // server search) so a fast typist doesn't re-filter and re-render the
   // list on every single keystroke.
   const [searchInput, setSearchInput] = useState('');
@@ -74,7 +74,7 @@ export default function PeopleOnCinewoodScreen({ navigation }) {
     setPeople(list);
     setLoading(false);
 
-    // Presence + friend-status are both "nice to have" — fetched after the
+    // Presence + friend-status are both "nice to have", fetched after the
     // list is already on screen instead of delaying it.
     getPresenceForUsers(list.map((p) => p.id)).then(setPresenceByUser).catch(() => {});
     Promise.all(list.map((p) => getFriendshipStatus(user.uid, p.id)))
@@ -133,7 +133,7 @@ export default function PeopleOnCinewoodScreen({ navigation }) {
       <View
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderWidth: 1,
-          marginHorizontal: 20, marginBottom: 8, backgroundColor: colors.surface, borderColor: colors.border,
+          marginHorizontal: 20, marginBottom: 8, backgroundColor: colors.surface, borderColor: colors.surface,
           paddingHorizontal: 14, paddingVertical: 10,
         }}
       >

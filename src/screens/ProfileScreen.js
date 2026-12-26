@@ -585,7 +585,7 @@ export default function ProfileScreen({ navigation }) {
               flexDirection: 'row', alignItems: 'center', paddingBottom: 10,
             }}
           >
-            <View style={[{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 }, shadow(colors, 'card')]}>
+            <View style={[{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 }, null]}>
               {user?.photoURL ? (
                 <Image
                   source={{ uri: user.photoURL }}
@@ -695,7 +695,7 @@ export default function ProfileScreen({ navigation }) {
               animate={{ opacity: 1, translateY: 0 }}
               transition={{ type: 'timing', duration: 300 }}
               className="rounded-2xl border p-4 mb-5"
-              style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+              style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
             >
               <Text style={{ ...TYPOGRAPHY.title, color: colors.text, marginBottom: 10 }}>Your Taste</Text>
               {topGenres.length > 0 && (
@@ -719,7 +719,7 @@ export default function ProfileScreen({ navigation }) {
                       <View
                         key={i}
                         className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full border"
-                        style={{ backgroundColor: colors.bg, borderColor: colors.border }}
+                        style={{ backgroundColor: colors.bg, borderColor: colors.separator }}
                       >
                         <FactIcon size={13} color={colors.tertiary} />
                         <Text style={{ ...TYPOGRAPHY.overline, color: colors.text }}>{f.text}</Text>
@@ -751,7 +751,7 @@ export default function ProfileScreen({ navigation }) {
             activeOpacity={0.75}
             onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyLists'); }}
             className="flex-1 rounded-2xl border"
-            style={{ backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: SPACING.base }}
+            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
           >
             <View
               className="items-center justify-center rounded-full"
@@ -769,7 +769,7 @@ export default function ProfileScreen({ navigation }) {
             activeOpacity={0.75}
             onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyDuels'); }}
             className="flex-1 rounded-2xl border"
-            style={{ backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: 14, paddingHorizontal: SPACING.base }}
+            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
           >
             <View
               className="items-center justify-center rounded-full"

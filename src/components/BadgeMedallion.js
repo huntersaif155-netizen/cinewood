@@ -9,12 +9,12 @@ import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 
 // Rarity is a fixed color language across every one of the app's palettes
-// (not theme-adaptive) — Legendary is always red/gold specifically so it
+// (not theme-adaptive), Legendary is always red/gold specifically so it
 // reads as "the top tier" unambiguously, the same way it would in any
 // other badge system, rather than shifting with whatever palette someone
 // has picked. Rare uses the bronze/clay tone (rather than plain gray, which
 // reads as "no color at all") so it doesn't feel like an empty/disabled
-// state — Common stays a cooler, plainer blue precisely so it reads as a
+// state, Common stays a cooler, plainer blue precisely so it reads as a
 // step down from Rare's bronze, not a competing highlight.
 const RARITY = {
   common: { c1: '#5CC8FF', c2: '#2F84C9', glow: 'rgba(92,200,255,0.5)', label: '#8FDCFF', name: 'Common' },
@@ -24,12 +24,12 @@ const RARITY = {
 };
 
 const SIZE_PRESETS = {
-  xs: { inner: 24, ring: 29 },   // legacy compact size — no longer used on Profile (see 'featured'), kept for any older reference
-  featured: { inner: 36, ring: 50 }, // Profile's featured row — 4 across
+  xs: { inner: 24, ring: 29 },   // legacy compact size, no longer used on Profile (see 'featured'), kept for any older reference
+  featured: { inner: 36, ring: 50 }, // Profile's featured row, 4 across
   sm: { inner: 32, ring: 45 },
-  md: { inner: 45, ring: 70 },   // full Badges screen grid — ~30% smaller than the previous pass, with shorter spikes (see starSize/innerR below) so the star fits well inside `ring` with real margin, not just a scaled-down clip risk
+  md: { inner: 45, ring: 70 },   // full Badges screen grid, ~30% smaller than the previous pass, with shorter spikes (see starSize/innerR below) so the star fits well inside `ring` with real margin, not just a scaled-down clip risk
   lg: { inner: 60, ring: 92 },   // unlock celebration modal
-  xl: { inner: 260, ring: 340 }, // share-card image (captured at 1080x1920, not on-screen) — separate context, left at hero scale
+  xl: { inner: 260, ring: 340 }, // share-card image (captured at 1080x1920, not on-screen), separate context, left at hero scale
 };
 
 function starPoints(cx, cy, spikes, outerR, innerR) {
@@ -47,7 +47,7 @@ function starPoints(cx, cy, spikes, outerR, innerR) {
 
 // The one structural (not just color) escalation left: Epic and Legendary
 // get a spiked star behind the medal, Common/Rare stay a plain circle.
-// Fewer, bolder points + a defining stroke — chunky and crisp rather than
+// Fewer, bolder points + a defining stroke, chunky and crisp rather than
 // a jagged gear, which is what a high spike-count with a flat fill reads
 // as at this size.
 function SpikeStar({ size, spikes, color, colorDark }) {
@@ -86,11 +86,11 @@ function ProgressRing({ size, progress, color }) {
   );
 }
 
-// Legendary's one extra structural flourish — a gleaming gold arc along
+// Legendary's one extra structural flourish, a gleaming gold arc along
 // the bottom of the medal's own rim, like the base of a trophy, plus a
 // small gem sitting right on that rim. Both live entirely within the
 // medal's existing circular footprint rather than hanging below it as a
-// separate attached piece — replaces the earlier ribbon-tail, which read
+// separate attached piece, replaces the earlier ribbon-tail, which read
 // as a disconnected UI element rather than part of the medal itself.
 function LegendaryBase({ size, gold }) {
   const r = size / 2 - 1;
@@ -131,7 +131,7 @@ function RimGem({ size, gold }) {
 }
 
 // Reliable one-directional sweep: travels diagonally from the top-left to
-// the bottom-right, then SNAPS back to the start and plays again — no
+// the bottom-right, then SNAPS back to the start and plays again, no
 // ping-pong. A single progress value drives both X and Y together so the
 // band actually moves along the diagonal rather than just being a
 // diagonally-tinted gradient sliding horizontally. Built on raw
@@ -140,14 +140,14 @@ function RimGem({ size, gold }) {
 //
 // Shared by Legendary and Epic, tuned differently per rarity (see the two
 // call sites below) so Epic reads as premium without matching Legendary's
-// brighter, faster sweep — the rarities stay visually ordered.
+// brighter, faster sweep, the rarities stay visually ordered.
 function ShineSweep({ inner, peakOpacity = 0.6, durationMs = 2200 }) {
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withRepeat(
       withTiming(1, { duration: durationMs, easing: Easing.linear }),
       -1,    // infinite
-      false, // do NOT alternate direction — restart from the beginning each cycle
+      false, // do NOT alternate direction, restart from the beginning each cycle
     );
   }, [inner, durationMs]);
   const span = inner * 1.5;
@@ -169,7 +169,7 @@ function ShineSweep({ inner, peakOpacity = 0.6, durationMs = 2200 }) {
   );
 }
 
-// Epic's signature effect — a slow "breathing" halo instead of Legendary's
+// Epic's signature effect, a slow "breathing" halo instead of Legendary's
 // static glow, so an unlocked Epic badge reads as quietly alive rather
 // than just a bigger colored blob. Opacity/scale only (no layout-affecting
 // properties), so it never causes reflow or clipping in a badge grid.
@@ -179,7 +179,7 @@ function EpicPulseGlow({ size, color }) {
     pulse.value = withRepeat(
       withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }),
       -1,
-      true, // ping-pong — a breathing glow reverses smoothly, it doesn't snap
+      true, // ping-pong, a breathing glow reverses smoothly, it doesn't snap
     );
   }, [size]);
   const style = useAnimatedStyle(() => ({
@@ -194,7 +194,7 @@ function EpicPulseGlow({ size, color }) {
   );
 }
 
-// A single soft twinkling dot — two of these flank an Epic medallion for a
+// A single soft twinkling dot, two of these flank an Epic medallion for a
 // touch of "worth grinding for" sparkle without going full particle-system.
 // Opacity-only animation, cheap enough for several to run at once in a grid.
 function Sparkle({ style, delay = 0, color }) {
@@ -211,9 +211,9 @@ function Sparkle({ style, delay = 0, color }) {
 }
 
 // badge: { id, name, rarity, icon, description, unlocked, progress, progressLabel }
-// size: 'xs' | 'sm' | 'md' | 'lg'  — showLabel: hide the name/rarity text (used in the compact featured row)
+// size: 'xs' | 'sm' | 'md' | 'lg' , showLabel: hide the name/rarity text (used in the compact featured row)
 // onPress/onLongPress (if given) are called with the badge itself, i.e.
-// onPress(badge) — NOT onPress(). That's what lets a caller pass a single
+// onPress(badge), NOT onPress(). That's what lets a caller pass a single
 // stable (useCallback'd) handler shared across every medallion in a grid
 // instead of a fresh inline closure per item, which is what actually lets
 // React.memo below skip re-rendering medallions untouched by whatever
@@ -228,7 +228,7 @@ function BadgeMedallion({ badge, size = 'md', showLabel = true, onPress, onLongP
   const hasStar = isEpic || isLegendary;
 
   const { inner, ring: outer } = SIZE_PRESETS[size] || SIZE_PRESETS.md;
-  // Every rarity's PAINTED footprint is now the same diameter (`inner`) —
+  // Every rarity's PAINTED footprint is now the same diameter (`inner`),
   // Epic/Legendary's star used to extend well past it (1.25x), which made
   // higher rarities visually bulge bigger than Common/Rare's plain circle
   // even though the invisible container (`outer`/`colWidth`) was always
@@ -251,7 +251,7 @@ function BadgeMedallion({ badge, size = 'md', showLabel = true, onPress, onLongP
           <View
             style={{
               position: 'absolute', width: starSize, height: starSize,
-              // Explicit top/left instead of alignItems-based centering —
+              // Explicit top/left instead of alignItems-based centering,
               // this is the third pass at this bug, so rather than trust
               // another layer of Yoga's absolute+alignItems resolution
               // (which is what the previous two attempts relied on and
@@ -331,7 +331,7 @@ function BadgeMedallion({ badge, size = 'md', showLabel = true, onPress, onLongP
         )}
 
         {locked && (
-          <View style={[styles.lockBubble, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.lockBubble, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             <Lock size={inner * 0.16} color={colors.textSecondary} />
           </View>
         )}
@@ -372,13 +372,13 @@ const styles = StyleSheet.create({
 // Memoized: badge grids (Badges screen, up to ~45 items, several
 // continuously animating) re-render their parent on every unrelated state
 // change (toggling a filter tab, featuring/unfeaturing a different badge,
-// opening a detail sheet, ...). Without this, EVERY visible medallion —
-// including its Reanimated shine-sweep/pulse-glow/sparkle loops — was
+// opening a detail sheet, ...). Without this, EVERY visible medallion,
+// including its Reanimated shine-sweep/pulse-glow/sparkle loops, was
 // re-running its render function on each of those, which is the real
 // source of the screen feeling laggy on a big badge collection. Shallow
 // prop comparison works correctly here specifically because `badge` object
 // references are stable between renders (see BadgesScreen's useMemo'd
 // filtered/unlocked arrays) and onPress/onLongPress are now stable
-// (badge-currying moved inside this component, see handlePress above) —
+// (badge-currying moved inside this component, see handlePress above),
 // neither used to be true.
 export default React.memo(BadgeMedallion);

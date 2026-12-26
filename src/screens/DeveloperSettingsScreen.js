@@ -133,20 +133,20 @@ export default function DeveloperSettingsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView style={[styles.container, { backgroundColor: colors.bg }]} contentContainerStyle={{ padding: 24 }}>
-        <View style={[styles.statusBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.statusBadge, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           {existing ? (
             <FileText size={14} color={colors.primary} />
           ) : (
             <PlusCircle size={14} color={colors.primary} />
           )}
           <Text style={[styles.statusText, { color: colors.textSecondary }]}>
-            {existing ? 'Editing existing update document' : 'No update document yet — publishing will create one'}
+            {existing ? 'Editing existing update document' : 'No update document yet, publishing will create one'}
           </Text>
         </View>
 
         <Field label="Version (e.g. 1.2, 1.2.1, 2.0)" colors={colors}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
             value={form.latestVersion}
             onChangeText={(v) => set('latestVersion', v)}
             placeholder="1.2"
@@ -157,7 +157,7 @@ export default function DeveloperSettingsScreen() {
 
         <Field label="Version code (integer, must be entered manually)" colors={colors}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
             value={form.versionCode}
             onChangeText={(v) => set('versionCode', v.replace(/[^0-9]/g, ''))}
             placeholder={`Currently installed: ${CURRENT_VERSION_CODE}`}
@@ -168,7 +168,7 @@ export default function DeveloperSettingsScreen() {
 
         <Field label="APK URL" colors={colors}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
             value={form.apkUrl}
             onChangeText={(v) => set('apkUrl', v)}
             placeholder="https://drive.google.com/..."
@@ -179,7 +179,7 @@ export default function DeveloperSettingsScreen() {
 
         <Field label="Release date" colors={colors}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
             value={form.releaseDate}
             onChangeText={(v) => set('releaseDate', v)}
             placeholder="e.g. 2026-07-30"
@@ -189,7 +189,7 @@ export default function DeveloperSettingsScreen() {
 
         <Field label="What's new / changelog" colors={colors}>
           <TextInput
-            style={[styles.input, styles.textArea, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.input, styles.textArea, { backgroundColor: colors.surface, borderColor: colors.surface, color: colors.text }]}
             value={form.changelog}
             onChangeText={(v) => set('changelog', v)}
             placeholder="Bug fixes, new profile design, faster chat..."
@@ -232,15 +232,15 @@ export default function DeveloperSettingsScreen() {
         </TouchableOpacity>
 
         {showPreview && (
-          <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             <View style={[styles.badge, { backgroundColor: `${colors.primary}1F`, borderColor: colors.primary }]}>
               <Sparkles size={14} color={colors.primary} />
               <Text style={[styles.badgeText, { color: colors.primary }]}>{previewIsNewer ? 'New Version' : 'Not newer than installed build'}</Text>
             </View>
             <Text style={{ ...TYPOGRAPHY.heading, color: colors.text, marginTop: 8 }}>{form.latestVersion || 'Version'}</Text>
-            <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito', marginTop: 2 }}>Released {form.releaseDate || '—'}</Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito', marginTop: 2 }}>Released {form.releaseDate || '-'}</Text>
             {!!form.changelog && (
-              <View style={[styles.changelogBox, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+              <View style={[styles.changelogBox, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
                 <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito-Bold', marginBottom: 6 }}>
                   WHAT'S NEW
                 </Text>

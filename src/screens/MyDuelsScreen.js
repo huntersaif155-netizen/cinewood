@@ -14,10 +14,10 @@ export default function MyDuelsScreen({ navigation }) {
   const colors = useThemeColors();
   const myUid = auth.currentUser?.uid;
 
-  const [duelStats, setDuelStats] = useState(null); // { wins, xpFromDuels } — synced by the Worker's cron (Phase 2)
+  const [duelStats, setDuelStats] = useState(null); // { wins, xpFromDuels }, synced by the Worker's cron (Phase 2)
   const [duels, setDuels] = useState([]);
   const [names, setNames] = useState({});
-  // No spinner on entry — loads silently in the background. `refreshing`
+  // No spinner on entry, loads silently in the background. `refreshing`
   // only flips true when the user explicitly pulls to refresh, which is
   // the only time a loading indicator shows and the only "manual" trigger
   // for a fresh call to the database (see handlePullRefresh below).
@@ -57,7 +57,7 @@ export default function MyDuelsScreen({ navigation }) {
         contentContainerStyle={{ padding: SPACING.base }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handlePullRefresh} tintColor={colors.primary} />}
         ListHeaderComponent={
-          <View style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.lg }, shadow(colors, 'subtle')]}>
+          <View style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.lg }, null]}>
             <Stat icon={<Trophy size={16} color={colors.success} />} value={duelStats?.wins || 0} label="Wins" colors={colors} />
             <Stat value={losses} label="Losses" colors={colors} />
             <Stat value={draws} label="Draws" colors={colors} />
@@ -68,7 +68,7 @@ export default function MyDuelsScreen({ navigation }) {
           <View style={{ alignItems: 'center', marginTop: SPACING.xl, paddingHorizontal: SPACING.lg }}>
             <FloatingIcon><Swords size={32} color={colors.textSecondary} /></FloatingIcon>
             <Text style={{ ...TYPOGRAPHY.body, color: colors.textSecondary, marginTop: SPACING.sm, textAlign: 'center' }}>
-              No Duels yet — rate something a friend disagreed with to start one.
+              No Duels yet, rate something a friend disagreed with to start one.
             </Text>
           </View>
         }
@@ -78,7 +78,7 @@ export default function MyDuelsScreen({ navigation }) {
             namesByUid={names}
             index={index}
             // MyDuelsScreen lives in ProfileStack; DuelDetail is registered
-            // in HomeStack (see RootNavigator.js) — cross-stack navigation
+            // in HomeStack (see RootNavigator.js), cross-stack navigation
             // needs the nested { screen, params } form, same pattern
             // ProfileScreen already uses to reach ContentDetail.
             onPress={(d) => navigation.navigate('Home', { screen: 'DuelDetail', params: { duelId: d.id } })}

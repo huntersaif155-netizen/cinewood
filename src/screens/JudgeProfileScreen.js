@@ -20,7 +20,7 @@ const REPORT_REASONS = [
 ];
 
 export default function JudgeProfileScreen({ route }) {
-  const { uid, duelId } = route.params; // duelId optional — present when opened from a specific duel's context
+  const { uid, duelId } = route.params; // duelId optional, present when opened from a specific duel's context
   const colors = useThemeColors();
   const [judge, setJudge] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -46,7 +46,7 @@ export default function JudgeProfileScreen({ route }) {
           onPress: async () => {
             try {
               const res = await reportJudge(uid, { duelId: duelId || null, voteId: null, reason: r.value });
-              Alert.alert(res.alreadyReported ? 'Already reported' : 'Report sent', res.alreadyReported ? "You've already filed this exact report." : "Thanks — this stays private and goes to review.");
+              Alert.alert(res.alreadyReported ? 'Already reported' : 'Report sent', res.alreadyReported ? "You've already filed this exact report." : "Thanks, this stays private and goes to review.");
             } catch (err) {
               Alert.alert("Couldn't send the report", err.message);
             }
@@ -58,8 +58,8 @@ export default function JudgeProfileScreen({ route }) {
   };
 
   if (loading) {
-    // Same shape as the real layout below, top to bottom — avatar, name,
-    // stat row, report button — instead of a bare spinner popping
+    // Same shape as the real layout below, top to bottom, avatar, name,
+    // stat row, report button, instead of a bare spinner popping
     // straight to a fully-formed page.
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: SPACING.base }}>
@@ -67,7 +67,7 @@ export default function JudgeProfileScreen({ route }) {
           <SkeletonBlock width={72} height={72} radius={36} style={{ marginBottom: 10 }} />
           <SkeletonBlock width={140} height={18} radius={6} />
         </View>
-        <View style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.base }, shadow(colors, 'subtle')]}>
+        <View style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.base }, null]}>
           <StatSkeleton /><StatSkeleton /><StatSkeleton />
         </View>
         <SkeletonBlock width="100%" height={40} radius={RADIUS.pill} />
@@ -108,7 +108,7 @@ export default function JudgeProfileScreen({ route }) {
 
       <Animated.View
         entering={FadeInDown.delay(60).duration(280).easing(Easing.out(Easing.cubic))}
-        style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.base }, shadow(colors, 'subtle')]}
+        style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, marginBottom: SPACING.base }, null]}
       >
         <Stat icon={<Trophy size={16} color={colors.secondary} />} value={judge.verifiedWins || 0} label="Duel wins" colors={colors} />
         <Stat icon={<Star size={16} color={colors.secondary} />} value={judge.titlesRatedCount || 0} label="Titles rated" colors={colors} />

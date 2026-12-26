@@ -53,7 +53,7 @@ function ResultCard({ item, onPress, loading, index, colors }) {
       {(open, quick) => (
       <TouchableOpacity
         className="flex-row rounded-2xl border overflow-hidden"
-        style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+        style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
         onLongPress={() => quick(item)}
         delayLongPress={320}
         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(open); }}
@@ -448,7 +448,7 @@ export default function TMDbSearchScreen({ navigation }) {
       <View style={{ paddingHorizontal: 20, paddingTop: SPACING.sm, paddingBottom: SPACING.sm }}>
         <View
           className="flex-row items-center gap-2 rounded-full border"
-          style={{ backgroundColor: colors.surface, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: Platform?.OS === 'ios' ? 10 : 6 }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingHorizontal: 14, paddingVertical: Platform?.OS === 'ios' ? 10 : 6 }}
         >
           <Search size={17} color={colors.textSecondary} style={{ marginLeft: 2 }} />
           <TextInput

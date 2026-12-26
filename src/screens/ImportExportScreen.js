@@ -60,7 +60,7 @@ export default function ImportExportScreen({ navigation }) {
         >
           <View
             className="w-8 h-8 rounded-xl items-center justify-center border"
-            style={{ backgroundColor: colors.bg, borderColor: colors.border }}
+            style={{ backgroundColor: colors.bg, borderColor: colors.separator }}
           >
             <row.Icon size={18} color={row.enabled ? colors.primary : colors.textSecondary} />
           </View>

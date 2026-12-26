@@ -272,7 +272,7 @@ export default function ChatContentCard({
       morphOpenRef.current = open;
       return (
       <TouchableOpacity
-        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}
         activeOpacity={0.85}
         onPress={handleTap}
         onLongPress={openReactPicker}
@@ -297,7 +297,7 @@ export default function ChatContentCard({
           ) : (
             <View style={styles.badgesRow}>
               {overallAvg && (
-                <View style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <Star size={11} color={colors.secondary} fill={colors.secondary} />
                   <Text style={[styles.badgeText, { color: colors.text }]}>{overallAvg}</Text>
                 </View>
@@ -308,7 +308,7 @@ export default function ChatContentCard({
                 </View>
               )}
               {otherChatRatings.map((entry) => (
-                <View key={entry.id} style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View key={entry.id} style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                   <Text style={[styles.badgeText, { color: colors.text }]} numberOfLines={1}>
                     {entry.name.split(' ')[0]} {entry.rating.stars.toFixed(1)}
                   </Text>
@@ -342,7 +342,7 @@ export default function ChatContentCard({
       {reactionEntries.length > 0 && (
         <TouchableOpacity style={styles.reactionsRow} onPress={openReactPicker} activeOpacity={0.7}>
           {[...new Set(reactionEntries.map(([, emoji]) => emoji))].map((emoji) => (
-            <View key={emoji} style={[styles.reactionPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View key={emoji} style={[styles.reactionPill, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
               <Text style={styles.reactionEmoji}>{emoji}</Text>
               <Text style={[styles.reactionCount, { color: colors.textSecondary }]}>
                 {reactionEntries.filter(([, e]) => e === emoji).length}
@@ -367,13 +367,13 @@ export default function ChatContentCard({
       {/* Long-press → full emoji reaction picker */}
       <Modal visible={reactPickerVisible} transparent animationType="fade" onRequestClose={() => setReactPickerVisible(false)}>
         <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setReactPickerVisible(false)}>
-          <View style={[styles.emojiSheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.emojiSheet, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             {REACTION_EMOJIS.map((emoji) => (
               <TouchableOpacity
                 key={emoji}
                 style={[
                   styles.emojiOption,
-                  { backgroundColor: colors.bg, borderColor: colors.border },
+                  { backgroundColor: colors.bg, borderColor: colors.separator },
                   myReaction === emoji && { borderColor: colors.primary, backgroundColor: `${colors.primary}1F` },
                 ]}
                 onPress={() => handleReact(emoji)}

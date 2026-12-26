@@ -51,7 +51,7 @@ export default function EpisodesScreen({ route }) {
         <View
           style={[
             styles.totalRuntimeBadge,
-            { backgroundColor: colors.surface, borderColor: colors.border, marginHorizontal: spacing.lg },
+            { backgroundColor: colors.surface, borderColor: colors.surface, marginHorizontal: spacing.lg },
           ]}
         >
           <Hourglass size={14} color={colors.primary} />

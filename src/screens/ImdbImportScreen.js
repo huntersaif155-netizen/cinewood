@@ -47,9 +47,9 @@ function FileSlotCard({ slot, file, error, picking, onPick, onClear, colors }) {
   const meta = SLOT_META[slot];
   const MetaIcon = meta.icon;
   return (
-    <View style={[styles.slotCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.slotCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
       <View style={styles.slotHeader}>
-        <View style={[styles.slotIconWrap, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+        <View style={[styles.slotIconWrap, { backgroundColor: colors.bg, borderColor: colors.separator }]}>
           <MetaIcon size={16} color={colors.primary} />
         </View>
         <View style={{ flex: 1 }}>
@@ -122,8 +122,8 @@ export default function ImdbImportScreen({ navigation }) {
   const cancelRequestedRef = useRef(false);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const messageFade = useRef(new Animated.Value(1)).current;
-  // Fades the whole "importing" step out just before switching to "done" —
-  // see startImport below — so the handoff to the results summary reads as
+  // Fades the whole "importing" step out just before switching to "done",
+  // see startImport below, so the handoff to the results summary reads as
   // one continuous motion instead of the animation just vanishing mid-loop.
   const importingOpacity = useRef(new Animated.Value(1)).current;
 
@@ -187,7 +187,7 @@ export default function ImdbImportScreen({ navigation }) {
       if (!asset.name?.toLowerCase().endsWith('.csv')) {
         setErrors((e) => ({
           ...e,
-          [slot]: 'Please select a .csv file — that\'s the format IMDb exports.',
+          [slot]: 'Please select a .csv file, that\'s the format IMDb exports.',
         }));
         return;
       }
@@ -247,7 +247,7 @@ export default function ImdbImportScreen({ navigation }) {
       const minutes = Math.ceil(cooldown.waitMs / 60000);
       Alert.alert(
         'Just imported',
-        `You already ran an import recently. Try again in about ${minutes} minute${minutes === 1 ? '' : 's'} — anything new since then will still be picked up.`
+        `You already ran an import recently. Try again in about ${minutes} minute${minutes === 1 ? '' : 's'}, anything new since then will still be picked up.`
       );
       return;
     }
@@ -274,7 +274,7 @@ export default function ImdbImportScreen({ navigation }) {
     });
 
     setSummary(result);
-    // Smooth handoff instead of a hard cut — fade the animation/progress
+    // Smooth handoff instead of a hard cut, fade the animation/progress
     // out, then reveal the "done" summary underneath.
     await new Promise((resolve) => {
       Animated.timing(importingOpacity, {
@@ -284,7 +284,7 @@ export default function ImdbImportScreen({ navigation }) {
     setStep('done');
 
     // Badges from bulk-imported ratings/watchlist items are deliberately
-    // NOT reflected right away — see startImportBadgeWindow in
+    // NOT reflected right away, see startImportBadgeWindow in
     // services/badges.js for why (a person who just imported a big IMDb
     // history shouldn't get hit with a wall of unlock modals the instant
     // they land in the app). Only worth opening the window if the import
@@ -371,15 +371,15 @@ export default function ImdbImportScreen({ navigation }) {
       <ScrollView style={[styles.container, { backgroundColor: colors.bg }]} contentContainerStyle={{ padding: 24, paddingBottom: 32 }}>
         <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text }}>Review before importing</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito', marginTop: 4, marginBottom: 24 }}>
-          Titles already in your Cinewood library won't be duplicated — we only add what's missing.
+          Titles already in your Cinewood library won't be duplicated, we only add what's missing.
         </Text>
 
         <View style={styles.statRow}>
-          <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             <Text style={[styles.statNumber, { color: colors.primary }]}>{ratingsFile?.count ?? 0}</Text>
             <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito' }}>Ratings found</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             <Text style={[styles.statNumber, { color: colors.primary }]}>{watchlistFile?.count ?? 0}</Text>
             <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito' }}>Watchlist items found</Text>
           </View>
@@ -511,11 +511,11 @@ export default function ImdbImportScreen({ navigation }) {
 
       {!s.cancelled && !s.budgetExceeded && ((s.ratingsImported || 0) > 0 || (s.watchlistImported || 0) > 0) && (
         <Text style={{ fontSize: 13, color: colors.textSecondary, fontFamily: 'Nunito', textAlign: 'center', marginTop: 4, paddingHorizontal: 12 }}>
-          Feel free to keep using the app — we'll let you know when your badges are ready.
+          Feel free to keep using the app, we'll let you know when your badges are ready.
         </Text>
       )}
 
-      <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 24 }]}>
+      <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.surface, marginTop: 24 }]}>
         <SummaryRow label="Ratings imported" value={s.ratingsImported ?? 0} color={colors.success} colors={colors} />
         <SummaryRow label="Ratings skipped (already rated)" value={s.ratingsSkipped ?? 0} colors={colors} />
         <SummaryRow label="Watchlist imported" value={s.watchlistImported ?? 0} color={colors.success} colors={colors} />
@@ -524,7 +524,7 @@ export default function ImdbImportScreen({ navigation }) {
       </View>
 
       {s.unmatchedTitles?.length > 0 && (
-        <View style={[styles.unmatchedBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.unmatchedBox, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <Text style={{ fontSize: 13, color: colors.text, fontFamily: 'Nunito-Bold', marginBottom: 4 }}>
             Couldn't find a match for:
           </Text>

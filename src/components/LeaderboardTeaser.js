@@ -1,3 +1,4 @@
+import ListRow from './ui/ListRow';
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
@@ -26,7 +27,7 @@ function MiniAvatar({ uri, name, colors, size, offset }) {
   );
 }
 
-// Home's version of the leaderboard — just enough to glance at, the whole
+// Home's version of the leaderboard, just enough to glance at, the whole
 // card taps through to LeaderboardScreen for the real thing (category
 // tabs, the full top-100, "your rank"). Not a shrunk-down copy of the
 // full component; a genuinely different, minimal view for a screen this
@@ -43,43 +44,18 @@ export default function LeaderboardTeaser({ onPress }) {
 
   const leader = top3[0];
 
-  return (
-    <TouchableOpacity
-      activeOpacity={0.88}
-      onPress={() => { Haptics.selectionAsync(); onPress?.(); }}
-      style={[
-        { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base, flex: 1 },
-        shadow(colors, 'card'),
-      ]}
-    >
-      <View className="flex-row items-center justify-between" style={{ marginBottom: 10 }}>
-        <View className="flex-row items-center" style={{ gap: 6 }}>
-          <Trophy size={16} color={colors.primary} />
-          {/* Last glyph was getting clipped on Android (custom-font text
-              flush against the card edge) — see the matching note on the
-              Cinetune pill in ExploreScreen.js for the full explanation. */}
-          <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.text, paddingRight: 2 }}>Leaderboard</Text>
-        </View>
-        <ChevronRight size={16} color={colors.textSecondary} />
-      </View>
+  const subtitle = loading
+    ? 'Loading...'
+    : leader
+      ? `${leader.name} leads with ${category.formatValue(leader.value)}`
+      : 'Not enough activity yet.';
 
-      {loading ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : leader ? (
-        <>
-          <View className="flex-row items-center" style={{ marginBottom: 8 }}>
-            {top3.map((e, i) => <MiniAvatar key={e.uid} uri={e.photoURL} name={e.name} colors={colors} size={34} offset={i > 0} />)}
-          </View>
-          <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.text }} numberOfLines={1}>
-            🥇 {leader.name}
-          </Text>
-          <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }} numberOfLines={1}>
-            {category.formatValue(leader.value)}
-          </Text>
-        </>
-      ) : (
-        <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Not enough activity yet.</Text>
-      )}
-    </TouchableOpacity>
+  return (
+    <ListRow
+      Icon={Trophy}
+      label="Leaderboard"
+      subtitle={subtitle}
+      onPress={() => { Haptics.selectionAsync(); onPress?.(); }}
+    />
   );
 }

@@ -110,14 +110,14 @@ export default function ListDetailScreen({ route, navigation }) {
       getListEngagementForUser(listId, uid).then(setEngagement).catch(() => {});
     }
     // Self-heals likeCount/saveCount/followerCount drift, same trigger
-    // pattern as reconcileFriendCount on Profile — fires on view, gated
+    // pattern as reconcileFriendCount on Profile, fires on view, gated
     // to once/day per list internally, so this is a no-op most of the
     // time. Only the list's own owner reconciles it (matches
-    // reconcileFriendCount's precedent — you self-heal your own data, not
+    // reconcileFriendCount's precedent, you self-heal your own data, not
     // someone else's), which also matches the tightened Firestore rule:
     // non-owners can only nudge a counter by exactly ±1 per write (a
     // single like/save/follow), while the owner keeps full update rights
-    // on their own list doc — a correction that's off by more than 1, or
+    // on their own list doc, a correction that's off by more than 1, or
     // touches multiple counters at once, only a non-owner write would run
     // into that restriction.
     if (l?.isPublic && l.ownerId === uid) reconcilePublicListCounts(listId).catch(() => {});
@@ -133,7 +133,7 @@ export default function ListDetailScreen({ route, navigation }) {
         message: `Check out "${list.title}" on Cinewood: ${buildListLink(list.id)}`,
       });
     } catch {
-      // user cancelled — nothing to do
+      // user cancelled, nothing to do
     }
   };
 
@@ -302,7 +302,7 @@ export default function ListDetailScreen({ route, navigation }) {
               <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md }}>
                 <TouchableOpacity
                   onPress={() => navigation.navigate('CreateList', { list })}
-                  style={[styles.editActionBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                  style={[styles.editActionBtn, { borderColor: colors.surface, backgroundColor: colors.surface }]}
                 >
                   <Pencil size={14} color={colors.text} />
                   <Text style={{ color: colors.text, ...TYPOGRAPHY.captionBold }}>Edit details</Text>
@@ -332,7 +332,7 @@ export default function ListDetailScreen({ route, navigation }) {
         <View style={{ alignItems: 'center', paddingTop: SPACING.xl, paddingHorizontal: SPACING.lg }}>
           <Film size={36} color={colors.textSecondary} />
           <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.bodySmall, marginTop: SPACING.md, textAlign: 'center' }}>
-            {isOwner ? 'Nothing here yet — add your first title.' : 'This list is empty.'}
+            {isOwner ? 'Nothing here yet, add your first title.' : 'This list is empty.'}
           </Text>
         </View>
       }

@@ -10,19 +10,19 @@ import { SPACING, RADIUS, TYPOGRAPHY, shadow } from '../theme/tokens';
 
 const COUNT_UP_MS = 700;
 // A real cubic-bezier rather than a built-in curve, matching this app's
-// other hand-tuned easings (see theme/tokens.js EASE) — strong ease-out,
+// other hand-tuned easings (see theme/tokens.js EASE), strong ease-out,
 // same shape either direction (gaining XP or losing it on a deleted
 // rating both read as one smooth settle, not a jarring snap-back).
 const XP_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
-// levelInfo: { level, title, xp, xpIntoLevel, xpForLevel } — the exact
+// levelInfo: { level, title, xp, xpIntoLevel, xpForLevel }, the exact
 // shape computeLevelInfo (services/badges.js via getBadgeShelfData /
 // getQuickLevelInfo) already returns, so this card and the Badges
 // screen's own header can never show two different numbers for the same
 // thing.
 //
 // Fully UI-thread-driven (react-native-reanimated), not the classic
-// Animated.Value + JS listener this used to be — that meant every single
+// Animated.Value + JS listener this used to be, that meant every single
 // animation frame crossed the JS bridge to update React state (both the
 // bar's width AND the XP number), which is exactly the kind of thing
 // that reads as janky/stuttery on a device that's already dropping
@@ -48,7 +48,7 @@ export default function HomeProgressCard({ levelInfo, unlockedCount, totalCount,
     setLevelMeta({ level: to.level, title: to.title, xpForLevel: to.xpForLevel });
 
     // Nothing to tween from yet (first paint), or the level itself
-    // changed — xpIntoLevel is only comparable within the same level's
+    // changed, xpIntoLevel is only comparable within the same level's
     // scale, so a level-up (or, symmetrically, a rating deletion that
     // drops a level) snaps straight to the new level's numbers instead
     // of animating a meaningless cross-level jump.
@@ -62,7 +62,7 @@ export default function HomeProgressCard({ levelInfo, unlockedCount, totalCount,
     if (from.xpIntoLevel === to.xpIntoLevel) return;
 
     // Same easing/duration for a gain and for a loss (deleting a rating)
-    // — withTiming doesn't care which direction the number moves,
+    //, withTiming doesn't care which direction the number moves,
     // exactly what makes "smooth both ways" fall out for free rather
     // than needing separate handling.
     pct.value = withTiming(to.pct, { duration: COUNT_UP_MS, easing: XP_EASE });
@@ -88,14 +88,13 @@ export default function HomeProgressCard({ levelInfo, unlockedCount, totalCount,
       activeOpacity={0.9}
       onPress={() => { Haptics.selectionAsync(); onPress?.(); }}
       style={[
-        { backgroundColor: colors.surface, borderRadius: RADIUS.card, padding: SPACING.base },
-        shadow(colors, 'card'),
+        { backgroundColor: colors.surface, borderRadius: RADIUS.md, padding: SPACING.base },
       ]}
     >
       <View className="flex-row items-center justify-between" style={{ marginBottom: 10 }}>
         <View className="flex-row items-center" style={{ gap: 8, flex: 1, minWidth: 0 }}>
           <Trophy size={18} color={colors.primary} />
-          <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>Level {levelMeta.level} — {levelMeta.title}</Text>
+          <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>Level {levelMeta.level}: {levelMeta.title}</Text>
         </View>
         {typeof unlockedCount === 'number' && (
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, flexShrink: 0, marginLeft: 8 }} numberOfLines={1}>{unlockedCount}/{totalCount} badges</Text>
@@ -106,7 +105,7 @@ export default function HomeProgressCard({ levelInfo, unlockedCount, totalCount,
         <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>{xpIntoLevelText} / {levelMeta.xpForLevel} XP</Text>
         <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.primary }}>{pctText}%</Text>
       </View>
-      <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.bg, overflow: 'hidden' }}>
+      <View style={{ height: 6, borderRadius: 999, backgroundColor: colors.surfaceElevated, overflow: 'hidden' }}>
         <Animated.View style={[{ height: '100%', backgroundColor: colors.primary, borderRadius: 999 }, barStyle]} />
       </View>
     </TouchableOpacity>

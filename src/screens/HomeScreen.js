@@ -1,3 +1,5 @@
+import Section from '../components/ui/Section';
+import ListRow from '../components/ui/ListRow';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
@@ -8,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { useThemeColors } from '../theme/palette';
-import { SPACING, DURATION, EASE, shadow, PRESS_SCALE, TYPOGRAPHY } from '../theme/tokens';
+import { SPACING, LAYOUT, DURATION, EASE, shadow, PRESS_SCALE, TYPOGRAPHY } from '../theme/tokens';
 import {
   listenToUnreadInboxCount, getIncomingFriendRequests, getFriends, getPresenceForUsers,
   getFriendsReviewsFeed,
@@ -31,14 +33,14 @@ import WelcomeProfilePopup from '../components/WelcomeProfilePopup';
 // fixed minimum ~2+ seconds of animation (warmup + sweep + welcome-title
 // reveal/hold/fade, see its own MIN_INTRO_MS/WARMUP_MS/SWEEP_MS constants)
 // before the real Home screen became interactive, regardless of how fast
-// data actually loaded — removed for launch speed, per request. Home now
+// data actually loaded, removed for launch speed, per request. Home now
 // renders immediately; a plain ActivityIndicator covers the brief real
 // loading window instead (see `dataReady` below).
 
 export const HOME_CACHE_KEY = (uid) => `home_snapshot_${uid || 'guest'}`;
 
 // Read-modify-write so friends/heroPick/badgeData (each written from its
-// own independent, parallel fetch — see load() below) never clobber one
+// own independent, parallel fetch, see load() below) never clobber one
 // another by each calling setItem with only their own field.
 async function mergeHomeCache(uid, patch) {
   if (!uid) return;
@@ -47,7 +49,7 @@ async function mergeHomeCache(uid, patch) {
     const current = raw ? JSON.parse(raw) : {};
     await AsyncStorage.setItem(HOME_CACHE_KEY(uid), JSON.stringify({ ...current, ...patch }));
   } catch {
-    // best-effort cache — a failed write just means next cold launch
+    // best-effort cache, a failed write just means next cold launch
     // falls back to the normal skeleton-then-live-fetch path
   }
 }
@@ -92,12 +94,12 @@ export default function HomeScreen({ navigation }) {
         const cached = JSON.parse(raw);
         setFriends(cached.friends || []);
         // Same idea as friends above, extended to the hero pick and XP
-        // card — these are what the "Home skeleton" actually is
+        // card, these are what the "Home skeleton" actually is
         // (HeroPickSkeleton / HomeProgressCardSkeleton below), and they
         // used to always show on every cold launch even though the same
         // hero pick and level/XP were already on screen moments ago last
         // session. Paint instantly from what we last knew, then let the
-        // live fetches below correct anything that's actually changed —
+        // live fetches below correct anything that's actually changed,
         // same cache-then-reconcile shape as the fast-open path in
         // RootNavigator.js.
         if (cached.heroPick !== undefined) {
@@ -109,7 +111,7 @@ export default function HomeScreen({ navigation }) {
           setBadgeLoading(false);
         }
       } catch {
-        // corrupt cache — ignore, live fetch will populate normally
+        // corrupt cache, ignore, live fetch will populate normally
       }
     });
   }, []);
@@ -120,12 +122,12 @@ export default function HomeScreen({ navigation }) {
     if (!user) return;
 
     getIncomingFriendRequests(user.uid).then((reqs) => setFriendRequestCount(reqs.length)).catch(() => {});
-    // getQuickLevelInfo instead of the full badge-shelf fetch — Home's
+    // getQuickLevelInfo instead of the full badge-shelf fetch, Home's
     // card only needs level/XP/badge-count, not every badge's individual
     // progress, so there's no reason to pay for the full evaluation just
     // to paint this card. See services/badges.js for the full trade-off.
     // On failure, keep whatever level/XP was last shown rather than
-    // blanking it to null — a transient fetch error shouldn't read as
+    // blanking it to null, a transient fetch error shouldn't read as
     // "you lost your progress," it should just quietly retry next focus.
     getQuickLevelInfo(user.uid)
       .then((data) => { setBadgeData(data); mergeHomeCache(user.uid, { badgeData: data }); })
@@ -212,7 +214,7 @@ export default function HomeScreen({ navigation }) {
     navigation.navigate('PublicProfile', { userId: friend.uid || friend.id, userName: friend.name });
   }, [navigation]);
 
-  // `open` is the card-morph launcher from HeroPick's MorphSource — when
+  // `open` is the card-morph launcher from HeroPick's MorphSource, when
   // present, the card grows into the detail skeleton and the push below runs
   // once it's covering the screen (see components/CardMorph.js).
   const goToHeroPick = useCallback((item, open) => {
@@ -230,28 +232,25 @@ export default function HomeScreen({ navigation }) {
       .catch((err) => setFriendReviewsError(err.message || "Couldn't load reviews"));
   }, [friends]);
 
-  // Everything the projector loader is "waiting on" — once all three have
+  // Everything the projector loader is "waiting on", once all three have
   // settled (success or failure; each already resolves its own loading
   // flag in a .catch/.finally above) the loader is free to show the
   // welcome title and reveal the real screen.
   // Each section below (hero pick, badges, friend reviews) already renders
-  // its own skeleton off its own *Loading flag the moment it mounts — that
+  // its own skeleton off its own *Loading flag the moment it mounts, that
   // per-section loading state is the "simple loading" now, in place of the
   // removed cinematic intro.
   return (
       <View className="flex-1" style={{ backgroundColor: colors.bg }}>
         <ScrollView
-          contentContainerStyle={{ padding: SPACING.base, paddingBottom: SPACING.lg, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: LAYOUT.gutter, paddingTop: SPACING.base, paddingBottom: SPACING.lg, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         >
           <Animated.View style={{ opacity: headerAnim, flex: 1 }}>
             <Animated.View style={{ transform: [{ scale: searchScale }] }}>
               <TouchableOpacity
-                className="flex-row items-center gap-2.5 rounded-full border px-4"
-                style={[
-                  { backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: SPACING.md },
-                  shadow(colors, 'subtle'),
-                ]}
+                className="flex-row items-center gap-2.5 rounded-full px-4"
+                style={{ backgroundColor: colors.surface, minHeight: LAYOUT.touch + 4 }}
                 activeOpacity={1}
                 onPressIn={searchPressIn}
                 onPressOut={searchPressOut}
@@ -262,7 +261,7 @@ export default function HomeScreen({ navigation }) {
               </TouchableOpacity>
             </Animated.View>
 
-            {/* Buttercup's daily pick — the one thing on Home that isn't a
+            {/* Buttercup's daily pick, the one thing on Home that isn't a
                 shelf, same as it always was, now sitting above the
                 analytics row instead of a whole feed of carousels below it.
                 Always reserves HeroPickSkeleton's height while loading, so
@@ -276,48 +275,45 @@ export default function HomeScreen({ navigation }) {
               ) : null}
             </View>
 
-            {/* Leaderboard (wider) and Friends Activity (narrower) side by
-                side, Progress underneath — each a teaser onto its real
-                screen, Apple-widget style: no boxed-in borders, just
-                spacing and a soft shadow to separate them from the
-                background. */}
-            <View className="flex-row" style={{ gap: SPACING.sm, marginTop: SPACING.base }}>
-              <View style={{ flex: 1.35 }}>
-                <LeaderboardTeaser onPress={() => navigation.navigate('Leaderboard')} />
-              </View>
-              <View style={{ flex: 1 }}>
-                {friends.length > 0 ? (
-                  <FriendsPresenceList
-                    friends={friends}
-                    presenceByUser={presenceByUser}
-                    onSelectFriend={goToFriendProfile}
-                    onPress={() => navigation.navigate('Friends')}
-                    title="Friends"
-                    compact
-                    scrollable
-                    maxHeight={210}
-                  />
-                ) : (
-                  <TouchableOpacity
-                    activeOpacity={0.88}
+            <Section title="Your circle" grouped style={{ paddingHorizontal: 0, marginTop: SPACING.lg }}>
+              <LeaderboardTeaser onPress={() => navigation.navigate('Leaderboard')} />
+              <DuelsTeaser onPress={() => navigation.navigate('Arena')} />
+            </Section>
+
+            <View style={{ marginTop: SPACING.md }}>
+              {friends.length > 0 ? (
+                <FriendsPresenceList
+                  friends={friends}
+                  presenceByUser={presenceByUser}
+                  onSelectFriend={goToFriendProfile}
+                  onPress={() => navigation.navigate('Friends')}
+                  title="Friends"
+                  limit={3}
+                />
+              ) : (
+                <Section grouped style={{ paddingHorizontal: 0, marginTop: 0 }}>
+                  <ListRow
+                    Icon={Users}
+                    label="Friends"
+                    subtitle="Add friends to see who's active."
                     onPress={() => { Haptics.selectionAsync(); navigation.navigate('Friends'); }}
-                    style={[
-                      { backgroundColor: colors.surface, borderRadius: 16, padding: SPACING.base, flex: 1, justifyContent: 'center' },
-                      shadow(colors, 'card'),
-                    ]}
-                  >
-                    <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.text, marginBottom: 4 }}>Friends</Text>
-                    <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Add friends to see who's active.</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+                    last
+                  />
+                </Section>
+              )}
             </View>
 
-            {/* Full-width row — Duels cards need more room than the half-width
-                Leaderboard/Friends slots above (open-candidate copy can run
-                long: "3 friends disagreed with your ratings"). */}
-            <View style={{ marginTop: SPACING.sm }}>
-              <DuelsTeaser onPress={() => navigation.navigate('Arena')} />
+            <View style={{ marginTop: SPACING.md, marginBottom: SPACING.lg }}>
+              {badgeLoading ? (
+                <HomeProgressCardSkeleton />
+              ) : (
+                <HomeProgressCard
+                  levelInfo={badgeData?.levelInfo}
+                  unlockedCount={badgeData?.unlockedCount}
+                  totalCount={badgeData?.totalCount}
+                  onPress={() => navigation.navigate('Badges')}
+                />
+              )}
             </View>
 
             <FriendReviewsFeed
@@ -330,18 +326,6 @@ export default function HomeScreen({ navigation }) {
               navigation={navigation}
             />
 
-            <View style={{ marginTop: SPACING.sm }}>
-              {badgeLoading ? (
-                <HomeProgressCardSkeleton />
-              ) : (
-                <HomeProgressCard
-                  levelInfo={badgeData?.levelInfo}
-                  unlockedCount={badgeData?.unlockedCount}
-                  totalCount={badgeData?.totalCount}
-                  onPress={() => navigation.navigate('Badges')}
-                />
-              )}
-            </View>
           </Animated.View>
         </ScrollView>
 

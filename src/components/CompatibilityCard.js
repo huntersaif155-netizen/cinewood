@@ -6,7 +6,7 @@ import { TYPOGRAPHY } from '../theme/tokens';
 
 // Compact summary of getTasteCompatibility()'s output, meant to sit right
 // on a friend/stranger's profile. Deliberately shows only a few numbers +
-// a couple of short lists so it doesn't crowd the profile — tapping it
+// a couple of short lists so it doesn't crowd the profile, tapping it
 // opens the full CompatibilityScreen for everything else.
 export default function CompatibilityCard({ compatibility, otherName, onPress }) {
   const colors = useThemeColors();
@@ -23,12 +23,12 @@ export default function CompatibilityCard({ compatibility, otherName, onPress })
 
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
         <View style={styles.topRow}>
           <View style={styles.matchWrap}>
             <View style={[styles.matchCircle, { borderColor: colors.primary }]}>
               <Text style={[styles.matchPct, { color: colors.primary }]}>
-                {tasteMatchPercent != null ? `${tasteMatchPercent}%` : '—'}
+                {tasteMatchPercent != null ? `${tasteMatchPercent}%` : '-'}
               </Text>
             </View>
             <View>

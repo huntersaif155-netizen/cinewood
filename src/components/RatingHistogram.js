@@ -6,10 +6,10 @@ import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 
 // Two modes:
-// - items: [{ content, rating }] — a profile's ratings across many titles.
+// - items: [{ content, rating }], a profile's ratings across many titles.
 //   Tapping a bar shows which titles landed there (used on Profile / PublicProfile).
-// - ratings: [{ userName, stars, ... }] — one title's ratings from many people.
-//   Tapping a bar shows who rated it that way (used on ContentDetail — no change needed there).
+// - ratings: [{ userName, stars, ... }], one title's ratings from many people.
+//   Tapping a bar shows who rated it that way (used on ContentDetail, no change needed there).
 export default function RatingHistogram({ items, ratings, onSelectContent }) {
   const colors = useThemeColors();
   const [openBucket, setOpenBucket] = useState(null);
@@ -28,7 +28,7 @@ export default function RatingHistogram({ items, ratings, onSelectContent }) {
   const openItems = openBucket ? buckets[openBucket - 1] : [];
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.wrap, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
       <Text style={[styles.title, { color: colors.text }]}>Rating Distribution</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         {mode === 'byTitle' ? 'Tap a bar to see those titles' : 'Tap a bar to see who rated it that way'}

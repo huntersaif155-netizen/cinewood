@@ -34,7 +34,7 @@ function CollectionCard({ list, onPress, colors }) {
       activeOpacity={0.85}
       onPress={() => { Haptics.selectionAsync(); onPress(list); }}
     >
-      <View style={[{ width: CARD_WIDTH, height: CARD_WIDTH * 1.4, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, shadow(colors, 'subtle')]}>
+      <View style={[{ width: CARD_WIDTH, height: CARD_WIDTH * 1.4, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: colors.surface }, null]}>
         {cover ? (
           <Image source={{ uri: cover }} style={{ flex: 1 }} contentFit="cover" transition={150} cachePolicy="memory-disk" />
         ) : (

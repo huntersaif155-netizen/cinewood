@@ -546,7 +546,7 @@ export function QuickActionsHost({ navigationRef }) {
           <Animated.View
             style={[
               styles.menu,
-              { left: layout.menuLeft, top: layout.menuTop, width: layout.menuW, backgroundColor: colors.surface, borderColor: colors.border },
+              { left: layout.menuLeft, top: layout.menuTop, width: layout.menuW, backgroundColor: colors.surface, borderColor: colors.surface },
               menuStyle,
             ]}
           >
@@ -573,7 +573,7 @@ export function QuickActionsHost({ navigationRef }) {
           style={[
             styles.toast,
             {
-              bottom: insets.bottom + 90, backgroundColor: colors.surface, borderColor: colors.border,
+              bottom: insets.bottom + 90, backgroundColor: colors.surface, borderColor: colors.surface,
               opacity: toastAnim, transform: [{ translateY: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
             },
           ]}
