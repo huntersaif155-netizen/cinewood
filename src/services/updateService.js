@@ -7,7 +7,7 @@ const DISMISSED_KEY = 'cinewood_dismissed_version_code';
 
 // Bump this manually every time you publish a new build to match the
 // versionCode you enter in the developer panel for that release.
-export const CURRENT_VERSION_CODE = 12;
+export const CURRENT_VERSION_CODE = 13;
 
 export async function fetchLatestUpdate() {
   try {
@@ -23,7 +23,7 @@ export async function fetchLatestUpdate() {
   }
 }
 
-// Same as fetchLatestUpdate but ignores the "active" flag — used by the
+// Same as fetchLatestUpdate but ignores the "active" flag, used by the
 // developer panel so an inactive/draft update still loads into the form.
 export async function fetchRawUpdateDoc() {
   try {

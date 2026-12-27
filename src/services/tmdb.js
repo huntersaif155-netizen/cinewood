@@ -184,21 +184,21 @@ const normalizeForMatch = (s) =>
 // ALSO kept visible as its own card alongside the franchise card, so
 // someone who already knows exactly which title they want doesn't have to
 // go through the franchise screen to reach it.
-export async function searchTMDbGrouped(query) {
+async function searchGroupedRaw(query) {
   const trimmed = query.trim();
   if (!trimmed) return [];
   const [titles, collections] = await Promise.all([
     searchTMDb(trimmed),
     searchTMDbCollections(trimmed).catch(() => []),
   ]);
-  if (collections.length === 0) return titles;
+  if (collections.length === 0) return byRank(trimmed, titles);
 
   const queryNorm = normalizeForMatch(trimmed);
   const relevant = collections.filter((c) => {
     const cNorm = normalizeForMatch(c.name);
     return cNorm.length > 0 && (cNorm.includes(queryNorm) || queryNorm.includes(cNorm));
   });
-  if (relevant.length === 0) return titles;
+  if (relevant.length === 0) return byRank(trimmed, titles);
 
   const collapsedIds = new Set();
   const keepVisibleIds = new Set();
@@ -225,7 +225,86 @@ export async function searchTMDbGrouped(query) {
     backdropUrl: c.backdropUrl,
   }));
   const remaining = titles.filter((t) => !collapsedIds.has(t.tmdbId) || keepVisibleIds.has(t.tmdbId));
-  return [...franchiseCards, ...remaining];
+  // Franchises and titles share one list, ordered by how well known each is.
+  // A franchise is as popular as its most popular film in these results.
+  const cardScores = franchiseCards.map((card) => {
+    const name = normalizeForMatch(card.name);
+    const members = titles.filter((t) => t.mediaType === 'movie' && normalizeForMatch(t.name).startsWith(name));
+    const best = members.reduce((max, t) => Math.max(max, fame(t)), 0);
+    return { item: card, score: best ? best + matchBonus(queryNorm, name) + 0.01 : 0 };
+  });
+  return [...cardScores, ...remaining.map((item) => ({ item, score: rank(queryNorm, item) }))]
+    .sort((x, y) => y.score - x.score)
+    .map((entry) => entry.item);
+}
+
+// --- Ranking and typo tolerance ---
+const fame = (t) => Math.log10((t.voteCount || 0) + 1) + 0.5 * Math.log10((t.popularity || 0) + 1);
+const matchBonus = (q, name) => (name === q ? 2 : name.startsWith(q) ? 1 : 0);
+const rank = (q, t) => fame(t) + matchBonus(q, normalizeForMatch(t.name));
+const byRank = (query, list) => {
+  const q = normalizeForMatch(query);
+  return [...list].sort((a, b) => rank(q, b) - rank(q, a));
+};
+
+// 1 means identical. Counts swapped letters as a single typo.
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j += 1) d[0][j] = j;
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return 1 - d[a.length][b.length] / Math.max(a.length, b.length);
+}
+
+// The best known movies and shows, fetched once per session and only when a
+// search looks misspelled.
+let popularIndex = null;
+function getPopularIndex() {
+  if (!popularIndex) {
+    const pages = ['movie', 'tv'].flatMap((type) => [1, 2, 3, 4, 5].map((page) =>
+      tmdbFetch(`/discover/${type}?sort_by=vote_count.desc&include_adult=false&language=en-US&page=${page}`)
+        .then((data) => (data.results || []).map((r) => mapBasic({ ...r, media_type: type })))
+        .catch(() => [])));
+    popularIndex = Promise.all(pages).then((lists) => lists.flat());
+  }
+  return popularIndex;
+}
+
+// Returns { results, correctedTo }. correctedTo is set when the query looked
+// like a typo and a well known title was close enough.
+export async function smartSearch(query) {
+  const q = normalizeForMatch(query);
+  const results = await searchGroupedRaw(query);
+  const looksRight = results.some((r) => {
+    const name = normalizeForMatch(r.name);
+    return (name.includes(q) && fame(r) > 2) || similarity(q, name) >= 0.95;
+  });
+  if (looksRight || q.length < 4) return { results, correctedTo: null };
+
+  const words = q.split(' ').filter((w) => w.length >= 4 && w !== 'the');
+  const extra = await Promise.all(words.slice(0, 2).map((w) => searchTMDb(w).catch(() => [])));
+  const pool = [...(await getPopularIndex()), ...extra.flat()];
+  let best = null;
+  pool.forEach((item) => {
+    const score = similarity(q, normalizeForMatch(item.name));
+    if (score >= 0.7 && (!best || score > best.score || (score === best.score && fame(item) > fame(best.item)))) {
+      best = { item, score };
+    }
+  });
+  if (!best || normalizeForMatch(best.item.name) === q) return { results, correctedTo: null };
+  const fixed = await searchGroupedRaw(best.item.name);
+  const seen = new Set(fixed.map((r) => r.tmdbId));
+  return { results: [...fixed, ...results.filter((r) => !seen.has(r.tmdbId))], correctedTo: best.item.name };
+}
+
+export async function searchTMDbGrouped(query) {
+  return searchGroupedRaw(query);
 }
 
 // Trending across movies & TV this week, good for a "what's popular" browse view.

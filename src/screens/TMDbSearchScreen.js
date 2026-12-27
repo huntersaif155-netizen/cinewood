@@ -19,7 +19,7 @@ import { TYPOGRAPHY, SPACING } from '../theme/tokens';
 import Buttercup from '../components/Buttercup';
 import { MorphSource } from '../components/CardMorph';
 import FollowButton from '../components/FollowButton';
-import { searchTMDbGrouped, searchTMDbPeople } from '../services/tmdb';
+import { smartSearch, searchTMDbPeople } from '../services/tmdb';
 import { getCinetuneSettings, filterBlockedGenres } from '../services/cinetune';
 import { ensureContentDoc, logActivity, followPerson, unfollowPerson, getFollowedPeople } from '../services/db';
 import { auth } from '../services/firebase';
@@ -128,56 +128,6 @@ function ResultCard({ item, onPress, loading, index, colors }) {
   );
 }
 
-// Horizontal strip of people matches, shown above the title results when
-// the query matches an actor/director, this is one of the follow entry
-// points from the spec (the others are Explore and Content Detail's cast
-// section). Kept visually separate from ResultCard's list rather than
-// interleaved into the same FlatList: a person and a title are different
-// kinds of thing to tap, and a horizontal strip up top reads as "here are
-// people," not "here's another result shaped like the others."
-function PeopleRow({ people, followedIds, busyId, onOpen, onToggleFollow, colors }) {
-  if (!people.length) return null;
-  return (
-    <View style={{ marginHorizontal: -20, paddingTop: SPACING.xs, paddingBottom: SPACING.sm }}>
-      <Text style={{ fontSize: 11.5, fontFamily: 'Nunito-Bold', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 20, marginBottom: SPACING.sm }}>
-        People
-      </Text>
-      <FlatList
-        horizontal
-        {...tabSwipeGuardProps}
-        data={people}
-        keyExtractor={(p) => String(p.personId)}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: SPACING.md }}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => onOpen(item)}
-            style={{ width: 84, alignItems: 'center' }}
-          >
-            {item.profileUrl ? (
-              <Image source={{ uri: item.profileUrl }} style={{ width: 60, height: 60, borderRadius: 30, marginBottom: 6, backgroundColor: colors.surface }} />
-            ) : (
-              <View style={{ width: 60, height: 60, borderRadius: 30, marginBottom: 6, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <User size={22} color={colors.textSecondary} />
-              </View>
-            )}
-            <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.text, textAlign: 'center' }} numberOfLines={2}>{item.name}</Text>
-            <View style={{ marginTop: 6 }}>
-              <FollowButton
-                size="sm"
-                isFollowing={followedIds.has(String(item.personId))}
-                busy={busyId === String(item.personId)}
-                onToggle={() => onToggleFollow(item)}
-              />
-            </View>
-          </TouchableOpacity>
-        )}
-      />
-    </View>
-  );
-}
-
 // Shown in place of the results list when the search box is empty and
 // there's history to offer, tapping a term re-runs it, the X on a row
 // removes just that one, "Clear" wipes the whole list.
@@ -219,6 +169,9 @@ export default function TMDbSearchScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [people, setPeople] = useState([]);
+  const [tab, setTab] = useState('all');
+  const [correctedTo, setCorrectedTo] = useState(null);
+  const requestRef = useRef(0);
   const [followedPersonIds, setFollowedPersonIds] = useState(new Set());
   const [followBusyId, setFollowBusyId] = useState(null);
   const [searching, setSearching] = useState(false);
@@ -318,32 +271,41 @@ export default function TMDbSearchScreen({ navigation }) {
   };
 
   const runSearch = useCallback(async (q) => {
-    if (!q.trim()) { setResults([]); setPeople([]); return; }
+    // Only the newest request may update the screen.
+    const request = ++requestRef.current;
+    if (!q.trim()) { setResults([]); setCorrectedTo(null); setSearching(false); return; }
     setSearching(true);
     try {
-      const [titles, peopleResults] = await Promise.all([
-        searchTMDbGrouped(q),
-        searchTMDbPeople(q).catch(() => []),
-      ]);
-      // Cinetune's blocked genres (services/cinetune.js), search is one
-      // of the three surfaces the user can block a genre from (the other
-      // two are Explore and Cfinder); people results are unaffected.
-      // Franchise cards aren't genre-tagged individual titles, so they
-      // pass through the filter untouched either way.
-      setResults(filterBlockedGenres(titles, blockedGenreIdsRef.current));
-      setPeople(peopleResults);
+      const found = await smartSearch(q);
+      if (request !== requestRef.current) return;
+      setResults(filterBlockedGenres(found.results, blockedGenreIdsRef.current));
+      setCorrectedTo(found.correctedTo);
     } catch (err) {
-      Alert.alert('Search failed', err.message);
+      if (request === requestRef.current) Alert.alert('Search failed', err.message);
     } finally {
-      setSearching(false);
+      if (request === requestRef.current) setSearching(false);
     }
   }, []);
 
   useEffect(() => {
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => runSearch(query), 350);
+    debounceRef.current = setTimeout(() => runSearch(query), 300);
     return () => clearTimeout(debounceRef.current);
   }, [query, runSearch]);
+
+  // People are only looked up while their chip is selected.
+  useEffect(() => {
+    if (tab !== 'people' || !query.trim()) { setPeople([]); return undefined; }
+    let active = true;
+    const timer = setTimeout(() => {
+      searchTMDbPeople(query).then((list) => { if (active) setPeople(list); }).catch(() => {});
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [tab, query]);
+
+  const visible = tab === 'people' ? people
+    : tab === 'all' ? results
+      : results.filter((r) => (r.isFranchise ? tab === 'movie' : r.mediaType === tab));
 
   const isFocused = useIsScreenFocused();
 
@@ -473,6 +435,21 @@ export default function TMDbSearchScreen({ navigation }) {
         </View>
       </View>
 
+      {!!query.trim() && (
+        <View style={{ flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: 20, paddingBottom: SPACING.xs }}>
+          {[['all', 'All'], ['movie', 'Movies'], ['tv', 'Shows'], ['people', 'People']].map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              onPress={() => { Haptics.selectionAsync(); setTab(key); }}
+              accessibilityState={{ selected: tab === key }}
+              style={{ minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: tab === key ? colors.primary : colors.surface }}
+            >
+              <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: tab === key ? colors.bg : colors.textSecondary }}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       {!query.trim() && recentSearches.length > 0 ? (
         <RecentSearches
           terms={recentSearches}
@@ -483,20 +460,31 @@ export default function TMDbSearchScreen({ navigation }) {
         />
       ) : (
         <FlatList
-          data={results}
-          keyExtractor={(item) => item.tmdbId}
+          data={visible}
+          keyboardDismissMode="on-drag"
+          keyExtractor={(item) => String(item.tmdbId || item.personId)}
           contentContainerStyle={{ padding: 20, gap: SPACING.md }}
-          ListHeaderComponent={
-            <PeopleRow
-              people={people}
-              followedIds={followedPersonIds}
-              busyId={followBusyId}
-              onOpen={openPerson}
-              onToggleFollow={toggleFollowPerson}
-              colors={colors}
-            />
-          }
-          renderItem={({ item, index }) => (
+          ListHeaderComponent={correctedTo && tab !== 'people' ? (
+            <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>
+              Showing results for <Text style={{ color: colors.primary, fontFamily: 'Nunito-Bold' }}>{correctedTo}</Text>
+            </Text>
+          ) : null}
+          renderItem={({ item, index }) => (item.personId ? (
+            <TouchableOpacity onPress={() => openPerson(item)} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 64 }}>
+              {item.profileUrl ? (
+                <Image source={{ uri: item.profileUrl }} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface }} />
+              ) : (
+                <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <User size={22} color={colors.textSecondary} />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.text }} numberOfLines={1}>{item.name}</Text>
+                <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>{item.department}</Text>
+              </View>
+              <FollowButton size="sm" isFollowing={followedPersonIds.has(String(item.personId))} busy={followBusyId === String(item.personId)} onToggle={() => toggleFollowPerson(item)} />
+            </TouchableOpacity>
+          ) : (
             <ResultCard
               item={item}
               index={index}
@@ -504,7 +492,7 @@ export default function TMDbSearchScreen({ navigation }) {
               onPress={(open) => handleSelect(item, open)}
               loading={loadingId === item.tmdbId}
             />
-          )}
+          ))}
           ListEmptyComponent={
             !searching && query.trim() ? (
               <View style={{ alignItems: 'center', marginTop: SPACING.xl }}>

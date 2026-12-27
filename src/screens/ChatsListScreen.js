@@ -1,10 +1,12 @@
 import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
-import { Users, Search, Trash2, X } from 'lucide-react-native';
+import { Users, Search, Trash2, X, UserPlus } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { auth } from '../services/firebase';
 import { listenToUserChats, clearChatForUser, unhideChatForUser, getFriendsForChatSearch, createOrGetDirectChat, getUserProfile, getUsersByIds } from '../services/db';
+import { listenToUserPresence, isPresenceOnline } from '../services/presence';
+import Button from '../components/ui/Button';
 import { getCachedChatList, setCachedChatList, clearCachedMessages } from '../services/chatCache';
 import { useThemeColors } from '../theme/palette';
 import { shadow, TYPOGRAPHY, SPACING } from '../theme/tokens';
@@ -37,6 +39,33 @@ function Avatar({ uri, name, size = 52, isGroup, colors }) {
   );
 }
 
+function isUnreadChat(chat, uid) {
+  const last = chat.lastMessage;
+  if (!last || last.senderId === uid) return false;
+  const sentAt = last.createdAt?.toDate?.();
+  const clearedAt = chat.clearedAt?.[uid]?.toDate?.();
+  if (clearedAt && sentAt && sentAt <= clearedAt) return false;
+  const readAt = chat.lastRead?.[uid]?.toDate?.();
+  return !readAt || (!!sentAt && sentAt > readAt);
+}
+
+// Placeholder rows shaped like real conversations while they load.
+function ChatSkeleton({ colors }) {
+  return (
+    <View style={{ paddingTop: SPACING.sm }}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, height: 80, gap: 14, opacity: 1 - i * 0.12 }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface }} />
+          <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ width: '45%', height: 13, borderRadius: 7, backgroundColor: colors.surface }} />
+            <View style={{ width: '75%', height: 11, borderRadius: 6, backgroundColor: colors.surface }} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function timeAgo(ts) {
   if (!ts?.toDate) return '';
   const diffMs = Date.now() - ts.toDate().getTime();
@@ -55,6 +84,10 @@ export default function ChatsListScreen({ navigation }) {
   const user = auth.currentUser;
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [filter, setFilter] = useState('all');
+  const [presence, setPresence] = useState({});
 
   // Long-press select mode, WhatsApp-style: tap-hold a direct chat to
   // select it, tap the trash icon that replaces the header to delete it.
@@ -101,10 +134,13 @@ export default function ChatsListScreen({ navigation }) {
           </TouchableOpacity>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <TouchableOpacity onPress={() => setSearchOpen((v) => !v)} style={{ padding: 6 }}>
+            <TouchableOpacity onPress={() => setSearchOpen((v) => !v)} style={{ padding: 10 }} accessibilityLabel={searchOpen ? 'Close search' : 'Search friends'}>
               {searchOpen ? <X size={22} color={colors.primary} /> : <Search size={22} color={colors.primary} />}
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('NewGroup')} style={{ padding: 6 }}>
+            <TouchableOpacity onPress={() => navigation.navigate('Home', { screen: 'Friends', initial: false })} style={{ padding: 10 }} accessibilityLabel="Add friends">
+              <UserPlus size={22} color={colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('NewGroup')} style={{ padding: 10 }} accessibilityLabel="New group">
               <Users size={22} color={colors.primary} />
             </TouchableOpacity>
           </View>
@@ -140,6 +176,7 @@ export default function ChatsListScreen({ navigation }) {
     const unsub = listenToUserChats(user.uid, (list) => {
       setChats(list);
       setLoading(false);
+      setFailed(false);
       if (list.length) setCachedChatList(user.uid, list);
 
       // The `members` map on each chat doc is a snapshot from whenever it
@@ -164,9 +201,26 @@ export default function ChatsListScreen({ navigation }) {
           return { ...c, members: { ...c.members, [otherId]: { ...c.members[otherId], name: live.name || c.members[otherId].name, photoURL: live.photoURL ?? c.members[otherId].photoURL } } };
         }));
       }).catch(() => {});
-    });
+    }, () => { setFailed(true); setLoading(false); });
     return unsub;
-  }, [user?.uid]);
+  }, [user?.uid, attempt]);
+
+  // Live online dots for the most recent direct chats.
+  const presenceKey = chats
+    .filter((c) => c.type !== 'group')
+    .slice(0, 15)
+    .map((c) => (c.memberIds || []).find((id) => id !== user?.uid))
+    .filter(Boolean)
+    .join(',');
+  useEffect(() => {
+    if (!presenceKey) return undefined;
+    const stops = presenceKey.split(',').map((id) =>
+      listenToUserPresence(id, (value) => setPresence((current) => ({ ...current, [id]: value }))));
+    return () => stops.forEach((stop) => stop());
+  }, [presenceKey]);
+
+  const unreadCount = chats.filter((c) => isUnreadChat(c, user?.uid)).length;
+  const visibleChats = filter === 'unread' ? chats.filter((c) => isUnreadChat(c, user?.uid)) : chats;
 
   // Load the full friends list once, the moment search opens, not per
   // keystroke. Typing filters this client-side (see filteredFriends below).
@@ -291,43 +345,48 @@ export default function ChatsListScreen({ navigation }) {
       (!lastReadTs?.toDate || (lastMessage.createdAt?.toDate && lastMessage.createdAt.toDate() > lastReadTs.toDate()));
     const isSelected = selectedChatId === item.id;
 
+    const online = !isGroup && isPresenceOnline(presence[otherId]);
+    const sender = lastMessage?.senderId === user.uid
+      ? 'You: '
+      : isGroup && lastMessage?.senderName ? `${lastMessage.senderName.split(' ')[0]}: ` : '';
+    const time = timeAgo(lastMessage?.createdAt || item.updatedAt);
+
     return (
       <TouchableOpacity
-        className="flex-row items-center border-b"
         style={{
-          paddingHorizontal: 20, paddingVertical: 10, borderColor: colors.border,
-          backgroundColor: isSelected ? `${colors.primary}18` : 'transparent',
+          flexDirection: 'row', alignItems: 'center', height: 80,
+          marginHorizontal: 8, paddingHorizontal: 12, borderRadius: 18,
+          backgroundColor: isSelected ? `${colors.primary}22` : 'transparent',
         }}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         onPress={() => openChat(item)}
         onLongPress={() => handleLongPress(item)}
         delayLongPress={350}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}${isUnread ? ', unread' : ''}`}
       >
-        <Avatar uri={other?.photoURL} name={title} isGroup={isGroup} colors={colors} />
-        <View style={{ flex: 1, marginLeft: SPACING.md }}>
-          <Text
-            style={{ fontSize: 15, color: colors.text, fontFamily: isUnread ? 'Nunito-Bold' : 'Nunito' }}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          <Text
-            style={{
-              fontSize: 13, fontFamily: isUnread ? 'Nunito-Bold' : 'Nunito',
-              color: isUnread ? colors.text : colors.textSecondary,
-            }}
-            numberOfLines={1}
-          >
-            {lastMessage
-              ? `${lastMessage.senderId === user.uid ? 'You: ' : ''}${lastMessage.text}`
-              : 'Say hello 👋'}
-          </Text>
+        <View>
+          <Avatar uri={other?.photoURL} name={title} isGroup={isGroup} colors={colors} size={56} />
+          {online && (
+            <View style={{ position: 'absolute', right: 1, bottom: 1, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.success, borderWidth: 2.5, borderColor: colors.bg }} />
+          )}
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 6 }}>
-          <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>
-            {timeAgo(lastMessage?.createdAt || item.updatedAt)}
-          </Text>
-          {isUnread && !isSelected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} />}
+        <View style={{ flex: 1, marginLeft: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+            <Text style={{ flex: 1, fontSize: 16, color: colors.text, fontFamily: isUnread ? 'Nunito-Bold' : 'Nunito' }} numberOfLines={1}>
+              {title}
+            </Text>
+            <Text style={{ ...TYPOGRAPHY.caption, color: isUnread ? colors.primary : colors.textSecondary }}>{time}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: 3 }}>
+            <Text
+              style={{ flex: 1, fontSize: 14, fontFamily: isUnread ? 'Nunito-Bold' : 'Nunito', color: isUnread ? colors.text : colors.textSecondary }}
+              numberOfLines={1}
+            >
+              {lastMessage ? `${sender}${lastMessage.text.replace(/\s+/g, ' ')}` : 'Say hello 👋'}
+            </Text>
+            {isUnread && !isSelected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} />}
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -350,8 +409,17 @@ export default function ChatsListScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.primary} />
+      <View className="flex-1" style={{ backgroundColor: colors.bg }}>
+        <ChatSkeleton colors={colors} />
+      </View>
+    );
+  }
+
+  if (failed && !chats.length) {
+    return (
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.bg, padding: SPACING.xl }}>
+        <Text style={{ ...TYPOGRAPHY.body, color: colors.text, textAlign: 'center' }}>Couldn't load your chats.</Text>
+        <Button label="Try again" style={{ marginTop: SPACING.md }} onPress={() => { setLoading(true); setFailed(false); setAttempt((n) => n + 1); }} />
       </View>
     );
   }
@@ -381,14 +449,31 @@ export default function ChatsListScreen({ navigation }) {
         )
       ) : (
         <FlatList
-          data={chats}
+          data={visibleChats}
+          ListHeaderComponent={chats.length ? (
+            <View style={{ flexDirection: 'row', gap: SPACING.sm, paddingHorizontal: 20, paddingTop: SPACING.md, paddingBottom: SPACING.sm }}>
+              {[['all', 'All'], ['unread', unreadCount ? `Unread ${unreadCount}` : 'Unread']].map(([key, label]) => (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() => { Haptics.selectionAsync(); setFilter(key); }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === key }}
+                  style={{ minHeight: 36, paddingHorizontal: 18, borderRadius: 18, justifyContent: 'center', backgroundColor: filter === key ? colors.primary : colors.surface }}
+                >
+                  <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: filter === key ? colors.bg : colors.textSecondary }}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={chats.length === 0 ? { flex: 1 } : { paddingBottom: SPACING.xl }}
+          contentContainerStyle={visibleChats.length === 0 ? { flexGrow: 1 } : { paddingBottom: SPACING.xl }}
           removeClippedSubviews
           initialNumToRender={15}
           windowSize={7}
-          ListEmptyComponent={
+          ListEmptyComponent={chats.length ? (
+            <Text style={{ ...TYPOGRAPHY.body, color: colors.textSecondary, textAlign: 'center', marginTop: SPACING.xl }}>You're all caught up.</Text>
+          ) : (
             <View className="flex-1 items-center justify-center" style={{ paddingHorizontal: SPACING.xl }}>
               <Buttercup size={72} pose="sleepy" />
               <Text style={{ ...TYPOGRAPHY.body, color: colors.text, marginTop: SPACING.md, textAlign: 'center' }}>
@@ -405,7 +490,7 @@ export default function ChatsListScreen({ navigation }) {
                 <Text style={{ color: '#fff', fontFamily: 'Nunito-Bold' }}>Go to Friends</Text>
               </TouchableOpacity>
             </View>
-          }
+          )}
         />
       )}
 

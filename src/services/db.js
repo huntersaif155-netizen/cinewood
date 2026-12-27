@@ -1824,7 +1824,7 @@ export async function setTyping(chatId, userId, isTyping) {
 // Firestore can't combine an array-contains on memberIds with an inequality
 // on a map field, and the list is small enough per-user that this costs
 // nothing extra. Returns an unsubscribe function, call it on screen unmount.
-export function listenToUserChats(userId, callback) {
+export function listenToUserChats(userId, callback, onError) {
   const q = query(
     collection(db, 'chats'),
     where('memberIds', 'array-contains', userId),
@@ -1838,6 +1838,7 @@ export function listenToUserChats(userId, callback) {
   }, (err) => {
     // Expected during sign-out/account-switch (see listenToLatestActivityTimestamp).
     if (err.code !== 'permission-denied') console.warn('Chats listener error:', err.message);
+    onError?.(err);
   });
 }
 

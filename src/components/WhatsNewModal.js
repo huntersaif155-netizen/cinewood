@@ -9,21 +9,21 @@ import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY, SPACING } from '../theme/tokens';
 
 // Change RELEASE_ID and SLIDES for each release. Each user sees them once.
-const RELEASE_ID = 'redesign-2026-12-v2';
+const RELEASE_ID = 'release-13-final';
 const SLIDES = [
   { image: require('../../assets/whatsnew/home.jpg'), tag: 'HOME', title: 'Calmer, clearer Home', text: "Your circle sits in one place, and Buttercup brings a new pick for your taste every day." },
   { image: require('../../assets/whatsnew/seasons.jpg'), tag: 'RATINGS', title: 'Season ratings, rebuilt', text: 'Jump between posters and tap big score buttons that never hide.' },
   { image: require('../../assets/whatsnew/title.jpg'), tag: 'TITLES', title: 'Title pages that breathe', text: 'A bold Rate button, cleaner sections and a gentler opening animation.' },
-  { image: require('../../assets/whatsnew/chat.jpg'), tag: 'CHAT', title: 'Cleaner conversations', text: 'Rounder bubbles and bigger attach and send buttons.' },
+  { image: require('../../assets/whatsnew/chat.jpg'), tag: 'CHAT', title: 'Cleaner conversations', text: 'A new chat list with All and Unread filters, plus rounder bubbles.' },
   { image: require('../../assets/whatsnew/settings.jpg'), tag: 'SETTINGS', title: 'Simpler Settings', text: 'Everything grouped, so you find it at a glance.' },
   { tag: 'AND MORE', title: 'Lots of little upgrades', tiles: [
+    { Icon: Swords, label: 'New face-off screen for Duels' },
+    { Icon: Download, label: 'Pull down to refresh your profile' },
     { Icon: Trophy, label: 'Fairer XP when you remove a title' },
-    { Icon: Swords, label: 'Duels close after their deadline' },
-    { Icon: Search, label: 'Smoother search opening' },
+    { Icon: Search, label: 'Smarter search that forgives typos' },
     { Icon: MousePointerClick, label: 'Easier Cancel buttons' },
     { Icon: Zap, label: 'Snappier taps and transitions' },
-    { Icon: Download, label: 'Better update screen' },
-    { Icon: Sparkles, label: 'Calmer pop-ups and cards' },
+    { Icon: Sparkles, label: 'A better update screen' },
   ] },
 ];
 
