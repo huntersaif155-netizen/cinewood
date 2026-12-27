@@ -6,9 +6,9 @@
 //     (what KIND of badge it is / where it shows up in the Badges screen
 //     filters)
 //   - rarity: 'common' | 'rare' | 'epic' | 'legendary'
-//     (unchanged meaning — drives BadgeMedallion's visual tier)
+//     (unchanged meaning, drives BadgeMedallion's visual tier)
 // `hidden: true` badges don't reveal their name/description/requirement
-// until unlocked (see BadgesScreen / BadgeDetailSheet) — category 'hidden'
+// until unlocked (see BadgesScreen / BadgeDetailSheet), category 'hidden'
 // and the `hidden` flag are set together for every such badge.
 //
 // PROGRESSIVE BADGES
@@ -34,31 +34,31 @@
 // isProgressive: true } so the UI can show "Level III -> IV, 100/250" etc.
 //
 // XP is deliberately *derived*, not stored (see computeXP/computeLevelInfo
-// below) — for a progressive badge that means XP = the sum of every level
+// below), for a progressive badge that means XP = the sum of every level
 // already reached's own reward, recomputed fresh from the single stored
 // "current level" each time. Because it's a pure function of the current
 // level (not an event log of "+25, then +50, then +100" writes), reaching
-// level III can never accidentally re-grant level I or II's reward — there
+// level III can never accidentally re-grant level I or II's reward, there
 // is nothing to double-count in the first place.
 // ----------------------------------------------------------------------------
-export const GENRE_COUNT = 15; // src/data/genres.js — keep in sync
+export const GENRE_COUNT = 15; // src/data/genres.js, keep in sync
 export const MAX_FEATURED_BADGES = 4;
 
 export const CATEGORIES = ['visible', 'hidden', 'milestone', 'social', 'special'];
 
 // Founding Member is based on real account-creation date (Firebase Auth's
-// user.metadata.creationTime, stored once as `joinedAt` — see
+// user.metadata.creationTime, stored once as `joinedAt`, see
 // ensureUserProfile in db.js), not signup order counted from whenever this
 // feature shipped. That's what makes it correct for people who signed up
 // long before badges existed. Adjust this cutoff to whatever "early" means
 // for Cinewood.
 export const FOUNDING_MEMBER_CUTOFF = '2026-09-01T00:00:00Z';
 
-// Hidden Gem Hunter's "obscure" rule — documented here so it's easy to
+// Hidden Gem Hunter's "obscure" rule, documented here so it's easy to
 // retune later without hunting through services/badges.js. A title
 // qualifies as obscure when it clears the release-date floor (so brand
 // new, not-yet-voted-on titles don't accidentally count) but stays under
-// BOTH the popularity and vote-count ceiling — i.e. genuinely under-the-
+// BOTH the popularity and vote-count ceiling, i.e. genuinely under-the-
 // radar by TMDb's own signals, not just "nobody's rated it on Cinewood
 // yet." Deterministic and re-runnable: same TMDb numbers always produce
 // the same answer.
@@ -76,7 +76,7 @@ export function isObscureTitle({ popularity, voteCount, releaseDate }) {
   return ageOk && popOk && votesOk;
 }
 
-// Community-average comparison used by Hot Take / Contrarian — needs a
+// Community-average comparison used by Hot Take / Contrarian, needs a
 // minimum number of OTHER ratings before "this disagrees with the group"
 // is a meaningful statement.
 export const HOT_TAKE_MIN_COMMUNITY_RATINGS = 5;
@@ -148,7 +148,7 @@ function buildLevels(name, defs) {
 
 export const BADGES = [
   // ==========================================================================
-  // Existing catalog — unchanged ids, thresholds, rarities, evaluate logic.
+  // Existing catalog, unchanged ids, thresholds, rarities, evaluate logic.
   // Only `category`/`hidden` are newly added here. Living Archive's 500
   // requirement is untouched, per spec. `watchlist_hoarder`, `genre_explorer`
   // and `genre_completionist` have been superseded by progressive families
@@ -188,7 +188,7 @@ export const BADGES = [
   {
     id: 'night_owl', name: 'Night Owl', rarity: 'common', icon: 'Moon',
     // Flipped to hidden per the new spec's own example list of good
-    // hidden/behavior-based candidates — same evaluate logic as before.
+    // hidden/behavior-based candidates, same evaluate logic as before.
     category: 'hidden', hidden: true, adminEditable: true,
     description: 'Rate something between midnight and 4am, 10 times.',
     metric: (s) => s.nightOwlRatings, target: 10,
@@ -256,7 +256,7 @@ export const BADGES = [
   {
     id: 'living_archive', name: 'Living Archive', rarity: 'legendary', icon: 'Landmark',
     category: 'milestone', hidden: false,
-    description: 'Rate 500 titles.', // DO NOT CHANGE — protected requirement
+    description: 'Rate 500 titles.', // DO NOT CHANGE, protected requirement
     evaluate: (s) => progress(s.ratingsCount, 500),
   },
   {
@@ -268,7 +268,7 @@ export const BADGES = [
   {
     // Computed server-side by the cinewood-duels Worker's cron job (wins +
     // watched hours + titles rated, each against an admin-configurable
-    // threshold — see cinewood-duels-worker/src/cron/finalize.js's
+    // threshold, see cinewood-duels-worker/src/cron/finalize.js's
     // syncJudgeProfile), then mirrored onto users/{uid}.isJudgeOfTheArena
     // as a plain boolean specifically so it can slot into this existing
     // badge system instead of needing its own separate unlock/notification
@@ -314,7 +314,7 @@ export const BADGES = [
   },
 
   // ==========================================================================
-  // Progressive families — new for v2. One badge, several levels, same
+  // Progressive families, new for v2. One badge, several levels, same
   // evolving medal. See evaluateProgressive() above.
   // --------------------------------------------------------------------------
   {
@@ -323,11 +323,11 @@ export const BADGES = [
     description: 'Build up your watchlist.',
     metric: (s) => s.watchlistSize || 0,
     levels: buildLevels('Watchlist Hoarder', [
-      { target: 20, rarity: 'common', unlocks: 'Archive Builder tier — a real backlog forming.' },
+      { target: 20, rarity: 'common', unlocks: 'Archive Builder tier, a real backlog forming.' },
       { target: 50, rarity: 'common', unlocks: 'Bottomless Watchlist tier.' },
       { target: 100, rarity: 'rare', unlocks: 'Archive Builder complete.' },
       { target: 250, rarity: 'epic', unlocks: 'Bottomless Watchlist complete.' },
-      { target: 500, rarity: 'legendary', unlocks: 'The Collector — maxed out.' },
+      { target: 500, rarity: 'legendary', unlocks: 'The Collector, maxed out.' },
     ]),
   },
   {
@@ -338,7 +338,7 @@ export const BADGES = [
     levels: buildLevels('Genre Explorer', [
       { target: 5, rarity: 'common', unlocks: 'Genre Hopper tier.' },
       { target: 10, rarity: 'rare', unlocks: 'Genre Chameleon tier.' },
-      { target: GENRE_COUNT, rarity: 'epic', unlocks: 'Every genre on Cinewood — Genre Completionist.' },
+      { target: GENRE_COUNT, rarity: 'epic', unlocks: 'Every genre on Cinewood, Genre Completionist.' },
     ]),
   },
   {
@@ -348,7 +348,7 @@ export const BADGES = [
     metric: (s) => (s.decadesRated || []).length,
     levels: buildLevels('Decade Hopper', [
       { target: 5, rarity: 'common', unlocks: 'A real spread across film history.' },
-      { target: 8, rarity: 'epic', unlocks: 'Time Traveler — nearly every decade of cinema.' },
+      { target: 8, rarity: 'epic', unlocks: 'Time Traveler, nearly every decade of cinema.' },
     ]),
   },
   {
@@ -386,7 +386,7 @@ export const BADGES = [
   {
     id: 'movie_psychic', name: 'Movie Psychic', icon: 'Eye',
     category: 'special', hidden: false, progressive: true, adminEditable: true,
-    // Fed by services/predictions.js — a prediction "hits" when it lands
+    // Fed by services/predictions.js, a prediction "hits" when it lands
     // within +/-1 star of the eventual actual rating.
     description: 'Correctly predict your own eventual rating before you give it.',
     metric: (s) => s.predictionsCorrect || 0,
@@ -406,11 +406,11 @@ export const BADGES = [
     ]),
   },
 
-  // --- Social — fed by services/friendRecommendations.js ---
+  // --- Social, fed by services/friendRecommendations.js ---
   {
     id: 'taste_maker', name: 'Taste Maker', icon: 'Sparkle',
     category: 'social', hidden: false, progressive: true, adminEditable: true,
-    // Only a positive "I will" response counts — see
+    // Only a positive "I will" response counts, see
     // recordSuccessfulRecommendation in services/badges.js.
     description: 'Successfully recommend titles to friends who go on to watch them.',
     metric: (s) => s.successfulRecommendationCount || 0,
@@ -424,7 +424,7 @@ export const BADGES = [
     id: 'influencer', name: 'Influencer', icon: 'Radio',
     category: 'social', hidden: false, progressive: true, adminEditable: true,
     // Distinct FRIENDS with a successful recommendation, not repeat
-    // recommendations to the same person — see badges.js comment.
+    // recommendations to the same person, see badges.js comment.
     description: 'Get successful recommendations across multiple different friends.',
     metric: (s) => (s.distinctRecommendedFriends || []).length,
     levels: buildLevels('Influencer', [
@@ -436,7 +436,7 @@ export const BADGES = [
     id: 'movie_buddy', name: 'Movie Buddy', icon: 'UserCheck',
     category: 'social', hidden: false, progressive: true, adminEditable: true,
     // Computed on-demand from CompatibilityScreen (see
-    // services/compatibility.js), not per-activity — see badges.js.
+    // services/compatibility.js), not per-activity, see badges.js.
     description: 'Build up significant shared rating history with a friend.',
     metric: (s) => s.bestSharedRatingsCount || 0,
     levels: buildLevels('Movie Buddy', [
@@ -446,7 +446,7 @@ export const BADGES = [
   },
 
   // ==========================================================================
-  // New simple (single-level) badges — v2 catalog additions.
+  // New simple (single-level) badges, v2 catalog additions.
   // --------------------------------------------------------------------------
   {
     id: 'series_completionist', name: 'Series Completionist', rarity: 'epic', icon: 'ListChecks',
@@ -499,7 +499,7 @@ export const BADGES = [
   {
     id: 'twin_tastes', name: 'Twin Tastes', icon: 'Users2',
     category: 'hidden', hidden: true, adminEditable: true, thresholdMode: 'done',
-    // Computed on-demand from CompatibilityScreen — see badges.js. The
+    // Computed on-demand from CompatibilityScreen, see badges.js. The
     // compatibility engine's own SHARED_CONFIDENCE_CAP already requires a
     // meaningful number of shared titles before trusting rating-agreement
     // over a coarse genre guess, so a high stored match % here is never
@@ -529,22 +529,22 @@ export const BADGES = [
     id: 'took_the_pick', name: 'Took the Pick', icon: 'ThumbsUp',
     category: 'special', hidden: false,
     // Fed by ContentDetailScreen when a rating is submitted on a title that
-    // was reached via a Cfinder result — see badgeMeta.fromCfinder /
+    // was reached via a Cfinder result, see badgeMeta.fromCfinder /
     // recordRatingAdded's cfinderFollowThroughCount handling.
     description: 'Rate a title that Cinewood Cfinder recommended to you.',
     evaluate: (s) => done((s.cfinderFollowThroughCount || 0) >= 1),
   },
 ];
 
-// Progressive badges declare `metric` + `levels` instead of `evaluate` —
+// Progressive badges declare `metric` + `levels` instead of `evaluate`,
 // wire evaluateProgressive() in for every one of them, once, here, so each
 // definition above stays a plain data literal.
 //
 // Simple `adminEditable` badges are the same idea: they declare `metric` +
 // `target` (and, for the handful that were originally done()-based instead
 // of progress()-based, `thresholdMode: 'done'`) instead of a hardcoded
-// `evaluate`. Reading `b.target`/`b.levels[i].target` at call time — not
-// baking the number into a closure — is what makes runtime threshold
+// `evaluate`. Reading `b.target`/`b.levels[i].target` at call time, not
+// baking the number into a closure, is what makes runtime threshold
 // overrides (see applyBadgeThresholdOverrides below) actually take effect:
 // mutating the plain data property is enough, nothing needs re-wiring.
 BADGES.forEach((b) => {
@@ -562,7 +562,7 @@ BADGES.forEach((b) => {
 //
 // A snapshot of every `adminEditable` badge's shipped-with-the-app target(s),
 // taken immediately after the catalog above is built and before any override
-// can have been applied — this is what "Reset to default" in the admin panel
+// can have been applied, this is what "Reset to default" in the admin panel
 // restores. Simple badges map to a single number; progressive badges map to
 // an array of per-level numbers, in level order.
 // ----------------------------------------------------------------------------
@@ -572,14 +572,14 @@ export const DEFAULT_BADGE_THRESHOLDS = BADGES.reduce((acc, b) => {
   return acc;
 }, {});
 
-// Every badge the admin panel is allowed to touch, in catalog order — the
+// Every badge the admin panel is allowed to touch, in catalog order, the
 // UI reads name/icon/rarity/levels straight off these live BADGES entries,
 // so it always matches whatever's actually being evaluated.
 export function getEditableBadges() {
   return BADGES.filter((b) => b.adminEditable);
 }
 
-// The live threshold(s) currently in effect for one badge — same shape as
+// The live threshold(s) currently in effect for one badge, same shape as
 // DEFAULT_BADGE_THRESHOLDS' values (number, or number[] for progressive).
 export function getCurrentBadgeThresholds() {
   return BADGES.reduce((acc, b) => {
@@ -590,12 +590,12 @@ export function getCurrentBadgeThresholds() {
 }
 
 // Mutates the live BADGES catalog in place so every subsequent evaluate()
-// call — for every user, the next time their badge stats are computed —
+// call, for every user, the next time their badge stats are computed,
 // uses the overridden number(s). `overrides` is `{ [badgeId]: number }` for
 // simple badges or `{ [badgeId]: number[] }` (per level, in order) for
 // progressive ones; missing/invalid entries just leave that badge at
 // whatever it was already set to. This does NOT retroactively re-check any
-// individual user's already-stored unlocked/level state — it only changes
+// individual user's already-stored unlocked/level state, it only changes
 // what the next evaluation compares against. The existing revoke/upgrade
 // machinery in services/badges.js (see classifyBadges) is what actually
 // notices the difference and locks or unlocks the badge for each user, the
@@ -620,7 +620,7 @@ export function applyBadgeThresholdOverrides(overrides) {
 }
 
 // ----------------------------------------------------------------------------
-// Activity XP — a second, independent XP source alongside badge XP (see
+// Activity XP, a second, independent XP source alongside badge XP (see
 // computeXP above), awarded directly for the act of rating something
 // rather than for crossing a badge milestone. This is what makes rating
 // day-to-day feel rewarding on its own, not just something that
@@ -635,7 +635,7 @@ export function applyBadgeThresholdOverrides(overrides) {
 // i.e. it already grows with both season count and episode count. So a
 // 5-season, 100-episode show naturally earns far more than a single
 // movie, and a 2-season show earns more than a 1-season one, purely
-// because each has more total runtime — no separate per-season/
+// because each has more total runtime, no separate per-season/
 // per-episode counting needed. Capped so one enormous long-runner can't
 // single-handedly dwarf everyone else's XP.
 //
@@ -644,18 +644,18 @@ export function applyBadgeThresholdOverrides(overrides) {
 // so nothing ever rounds down to zero, and a cap so one enormous
 // long-running show still can't dwarf everyone else's XP outright.
 // ACTIVITY_XP_FORMULA_VERSION below is what drives the one-time recount of
-// every existing user's activityXP onto this formula — see
+// every existing user's activityXP onto this formula, see
 // ensureActivityXpMigrated in services/badges.js.
 export const RATING_XP_RUNTIME_CAP_HOURS = 60; // a full long-running show's worth, still bounded
-export const ACTIVITY_XP_FORMULA_VERSION = 2;
+export const ACTIVITY_XP_FORMULA_VERSION = 3;
 
 export function computeRatingActivityXP({ mediaType, runtimeMinutes }) {
   if (runtimeMinutes > 0) {
     const hours = Math.min(runtimeMinutes / 60, RATING_XP_RUNTIME_CAP_HOURS);
     return Math.max(1, Math.round(hours));
   }
-  // Runtime metadata not loaded yet at rating time (rare — happens if
-  // TMDb enrichment hasn't landed) — still worth a small flat amount
+  // Runtime metadata not loaded yet at rating time (rare, happens if
+  // TMDb enrichment hasn't landed), still worth a small flat amount
   // rather than zero, so XP isn't punished by fetch timing. A rough
   // "typical length" guess per type, not a real measurement.
   return mediaType === 'tv' ? 4 : 2;
@@ -666,7 +666,7 @@ export function computeXP(allBadges) {
     if (!b.unlocked) return sum;
     if (b.isProgressive) {
       // Sum of every level up to (and including) the current one, purely
-      // derived from the level currently stored — never an accumulation
+      // derived from the level currently stored, never an accumulation
       // of past write events, so an upgrade can't double-grant.
       const levelsSoFar = b.levels.slice(0, b.level);
       return sum + levelsSoFar.reduce((s2, l) => s2 + (XP_BY_RARITY[l.rarity] || 0), 0);
@@ -676,7 +676,7 @@ export function computeXP(allBadges) {
 }
 
 // ----------------------------------------------------------------------------
-// XP / Collection Level — deliberately derived, not stored. XP is just a
+// XP / Collection Level, deliberately derived, not stored. XP is just a
 // weighted count of badges you already have; recomputing it from
 // `getBadgeShelfData`'s output means there's no separate number that can
 // drift out of sync with your actual badges, and no extra write path to
@@ -685,7 +685,7 @@ export function computeXP(allBadges) {
 export const XP_BY_RARITY = { common: 10, rare: 25, epic: 50, legendary: 100 };
 
 // 20 bands of 5 levels each, covering levels 1–100. A new title every 5
-// levels — index i covers levels (5*i + 1) through (5*i + 5).
+// levels, index i covers levels (5*i + 1) through (5*i + 5).
 const LEVEL_TITLES = [
   'Movie Rookie',        // 1–5
   'Film Fan',            // 6–10
@@ -711,26 +711,26 @@ const LEVEL_TITLES = [
 
 // Threshold to reach each level (index 0 = level 1's requirement, i.e. 0 XP).
 // Past level 100, level keeps climbing but the title holds at "Cinema
-// Legend" — intentional; the numeric level is what keeps incrementing
+// Legend", intentional; the numeric level is what keeps incrementing
 // indefinitely for people who fully complete the catalog.
 //
 // Rescaled for the v2 "1 hour = 1 XP" formula above, which hands out
 // roughly a third to a fifth of what the old per-rating formula did.
 //
 // BASE went 18 → 36 after the level still outran the XP number even post-
-// migration: with BASE=18, badgeXP (10/25/50/100 per badge, UNCHANGED —
+// migration: with BASE=18, badgeXP (10/25/50/100 per badge, UNCHANGED,
 // see computeXP/XP_BY_RARITY above) started making up a much bigger share
 // of total XP than before, simply because activityXP got so much smaller
 // around it. A single badge unlock (worth as much as 25-100 hours of
 // ratings) could visibly jump the level while the XP number itself only
-// ticks up slowly from day-to-day rating — reading as "level is ahead of
+// ticks up slowly from day-to-day rating, reading as "level is ahead of
 // my XP" even though the math was technically consistent. Doubling BASE
 // requires roughly twice the total XP per level, which gives activityXP
 // more room to actually matter next to a badge-unlock lump sum, and
 // generally slows the whole curve down the same way the formula itself
 // got slowed down. New reference points: level 2 ≈ 36 XP (a double-digit
 // handful of ratings), level 20 (end of "Cinephile") ≈ 3,200 XP, level 50
-// ≈ 12,700 XP, level 100 ≈ 35,500 XP — each one roughly double the old
+// ≈ 12,700 XP, level 100 ≈ 35,500 XP, each one roughly double the old
 // curve's numbers, same shape.
 function levelThreshold(level) {
   if (level <= 1) return 0;

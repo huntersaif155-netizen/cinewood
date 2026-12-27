@@ -68,12 +68,12 @@ const styles = StyleSheet.create({
   keywordsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   keywordChip: {
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 0,
     paddingHorizontal: 10, paddingVertical: 5,
   },
   keywordText: { ...TYPOGRAPHY.caption },
 
-  // Episodes — now just the link row that opens the Episodes screen.
+  // Episodes, now just the link row that opens the Episodes screen.
   episodesLinkRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     borderRadius: radius.md, borderWidth: 1, padding: spacing.md,
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 28, fontFamily: 'Nunito-Bold', letterSpacing: -0.5 },
 
   // Sections
-  section: { marginBottom: spacing.lg },
+  section: { marginBottom: spacing.xl },
   horizontalCarousel: { marginHorizontal: -spacing.lg },
   horizontalCarouselContent: { paddingHorizontal: spacing.lg, gap: spacing.sm },
 
@@ -183,8 +183,7 @@ const styles = StyleSheet.create({
   },
   rateButton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: spacing.sm, borderRadius: radius.md, paddingVertical: 14,
-    shadowOpacity: 0.4, shadowRadius: 10, elevation: 5,
+    gap: spacing.sm, borderRadius: radius.pill, minHeight: 52, paddingVertical: 14,
   },
   rateButtonText: { color: '#fff', fontFamily: 'Nunito-Bold', fontSize: 16 },
 
@@ -229,7 +228,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, fontFamily: 'Nunito',
   },
 
-  // Photo lightbox — own PanResponder-based pinch/pan zoom (LightboxPage)
+  // Photo lightbox, own PanResponder-based pinch/pan zoom (LightboxPage)
   // plus a plain pagingEnabled ScrollView for swipe-between-photos, no
   // third-party gallery library.
   lightboxBackdrop: { flex: 1, backgroundColor: 'rgba(6,10,16,0.97)' },

@@ -971,7 +971,7 @@ export default function ContentDetailScreen({ route, navigation }) {
               .catch(() => {});
           } else if (!isFullyPrivate) {
             const progress = seasonMode
-              ? recordSeasonRatingProgress(user.uid, {
+              ? recordSeasonRatingProgress(user.uid, { contentId,
                   oldStars,
                   newStars: savedStars,
                   oldCountedMinutes: countedRuntimeMinutes(myRating, content?.runtimeMinutes),
@@ -1172,7 +1172,7 @@ export default function ContentDetailScreen({ route, navigation }) {
               setRatings((prev) => prev.filter((r) => r.id !== removedRating.id));
               setPredictionOutcome(null);
               if (user?.uid) {
-                recordRatingRemoved(user.uid, { badgeMeta: removedRating.badgeMeta })
+                recordRatingRemoved(user.uid, { badgeMeta: removedRating.badgeMeta, contentId, rating: removedRating, content })
                   .then((stats) => stats && evaluateBadgeProgress(user.uid, stats))
                   .catch(() => {});
               }
@@ -1968,8 +1968,8 @@ export default function ContentDetailScreen({ route, navigation }) {
                     transition={{ type: 'timing', duration: 1700, loop: !ratePressed }}
                   >
                     <LinearGradient
-                      colors={[colors.primary, colors.secondary]}
-                      style={[styles.rateButton, { shadowColor: colors.primary }]}
+                      colors={[colors.primary, colors.primary]}
+                      style={styles.rateButton}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                     >

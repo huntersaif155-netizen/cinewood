@@ -24,6 +24,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { fetchLatestUpdate, isNewerVersion, getDismissedVersionCode } from '../services/updateService';
 import { applyLatestBadgeThresholds } from '../services/badgeConfig';
 import UpdateDialog from '../components/UpdateDialog';
+import WhatsNewModal from '../components/WhatsNewModal';
 import { MorphHost } from '../components/CardMorph';
 import { QuickActionsHost } from '../components/QuickActions';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
@@ -237,6 +238,7 @@ function ExploreStackNavigator({ onStackStateChange }) {
     <ExploreStack.Navigator
       screenListeners={onStackStateChange ? { state: (e) => onStackStateChange(e.data.state.index === 0) } : undefined}
       screenOptions={{
+        animation: 'slide_from_right',
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
       }}
@@ -279,6 +281,7 @@ function ProfileStackNavigator({ onStackStateChange }) {
     <ProfileStack.Navigator
       screenListeners={onStackStateChange ? { state: (e) => onStackStateChange(e.data.state.index === 0) } : undefined}
       screenOptions={{
+        animation: 'slide_from_right',
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
       }}
@@ -340,6 +343,7 @@ function ChatsStackNavigator({ onStackStateChange }) {
     <ChatsStack.Navigator
       screenListeners={onStackStateChange ? { state: (e) => onStackStateChange(e.data.state.index === 0) } : undefined}
       screenOptions={{
+        animation: 'slide_from_right',
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
       }}
@@ -526,7 +530,7 @@ const navigationRef = createNavigationContainerRef();
 // still gets the normal pop transition.
 const contentDetailOptions = ({ route }) => ({
   title: '',
-  animation: route.params?.morph ? 'none' : 'default',
+  animation: route.params?.morph ? 'none' : 'slide_from_right',
   // The reverse morph takes over back navigation (see ContentDetailScreen's
   // beforeRemove hook). On iOS the native swipe-back can't be intercepted, so
   // it's off for morph-opened screens; header back still works.
@@ -877,6 +881,7 @@ export default function RootNavigator() {
       ) : justDeletedAccount ? (
         <AccountDeletedScreen onContinue={() => setJustDeletedAccount(false)} />
       ) : <AuthNavigator />}
+      <WhatsNewModal enabled={!!user && !showUpdateDialog} />
       <UpdateDialog
         visible={showUpdateDialog}
         update={pendingUpdate}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet, LayoutAnimation } from 'react-native';
-import ReanimatedView, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import ReanimatedView, { useSharedValue, useAnimatedStyle, withTiming, FadeInRight } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { Check, ChevronDown, ChevronUp, Lock, Tv, Star } from 'lucide-react-native';
@@ -32,91 +32,43 @@ function formatMinutes(total) {
 // and the modal moves on to the next unrated season by itself, so rating a
 // whole show is a quick run of taps. Everything sits on one scrollable screen,
 // so going back to change season 2 is just scrolling up and tapping it.
-function SeasonCard({ season, value, expanded, onToggle, onPick, onSkip, avgMinutes, colors }) {
+// One season at a time: a strip of posters on top, its score pad below. There
+// is no nested scrolling, so the score buttons can never be cut off.
+function SeasonStage({ season, value, onPick, onSkip, avgMinutes, colors }) {
   const episodes = season.episode_count || 0;
   const runtime = formatMinutes(episodes * avgMinutes);
   return (
-    <View
-      style={[
-        styles.seasonCard,
-        { backgroundColor: colors.bg, borderColor: expanded ? colors.primary : colors.border },
-      ]}
-    >
-      <PressScale onPress={onToggle} style={styles.seasonHead} scaleTo={0.98}>
-        {season.posterUrl ? (
-          <Image source={{ uri: season.posterUrl }} style={styles.poster} contentFit="cover" cachePolicy="memory-disk" />
-        ) : (
-          <View style={[styles.poster, { backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }]}>
-            <Tv size={16} color={colors.textSecondary} />
-          </View>
-        )}
-        <View style={{ flex: 1 }}>
-          <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.text }}>Season {season.season_number}</Text>
-          <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>
-            {episodes > 0 ? `${episodes} ep${episodes === 1 ? '' : 's'}` : ''}{episodes > 0 && runtime ? ' \u00B7 ' : ''}{runtime}
-          </Text>
-        </View>
-        {value != null ? (
-          <View style={[styles.scorePill, { backgroundColor: `${colors.primary}22` }]}>
-            <Text style={{ fontSize: 15 }}>{FACES[value - 1]}</Text>
-            <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.primary }}>{value}</Text>
-          </View>
-        ) : (
-          <Text style={{ ...TYPOGRAPHY.captionBold, color: expanded ? colors.primary : colors.textSecondary }}>
-            {expanded ? 'Pick a score' : 'Tap to rate'}
-          </Text>
-        )}
-      </PressScale>
-
-      {expanded && (
-        <View style={{ paddingTop: SPACING.md }}>
-          {SCORE_ROWS.map((row, i) => (
-            <View key={i} style={styles.dotRow}>
-              {row.map((n) => {
-                const active = value === n;
-                return (
-                  <PressScale
-                    key={n}
-                    onPress={() => onPick(n)}
-                    scaleTo={0.88}
-                    style={[
-                      styles.dot,
-                      {
-                        borderColor: active ? colors.primary : colors.border,
-                        backgroundColor: active ? colors.primary : colors.surface,
-                        borderWidth: active ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    <Text style={{ ...TYPOGRAPHY.bodyBold, color: active ? '#fff' : colors.text }}>{n}</Text>
-                  </PressScale>
-                );
-              })}
-            </View>
+    <ReanimatedView.View key={season.season_number} entering={FadeInRight.duration(180)}>
+      <Text style={{ ...TYPOGRAPHY.title, color: colors.text, textAlign: 'center' }}>Season {season.season_number}</Text>
+      <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, textAlign: 'center' }}>
+        {episodes > 0 ? `${episodes} ep${episodes === 1 ? '' : 's'}` : ''}{episodes > 0 && runtime ? ' \u00B7 ' : ''}{runtime}
+      </Text>
+      <Text style={{ fontSize: 40, textAlign: 'center', marginVertical: 6 }}>{value != null ? FACES[value - 1] : '🍿'}</Text>
+      <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.primary, textAlign: 'center', marginBottom: 12 }}>
+        {value != null ? LABELS[value - 1] : 'How was it?'}
+      </Text>
+      {SCORE_ROWS.map((row, i) => (
+        <View key={i} style={styles.dotRow}>
+          {row.map((n) => (
+            <PressScale
+              key={n}
+              onPress={() => onPick(n)}
+              scaleTo={0.9}
+              accessibilityLabel={`${n} out of 10`}
+              style={[styles.dot, { backgroundColor: value === n ? colors.primary : colors.bg }]}
+            >
+              <Text style={{ ...TYPOGRAPHY.title, color: value === n ? '#fff' : colors.text }}>{n}</Text>
+            </PressScale>
           ))}
-          <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, textAlign: 'center', marginTop: 2 }}>
-            {value != null ? `${FACES[value - 1]}  ${LABELS[value - 1]}` : 'How was it?'}
-          </Text>
-          {value == null && (
-            <TouchableOpacity onPress={onSkip} style={{ alignSelf: 'center', paddingVertical: 8 }} hitSlop={8}>
-              <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Skip for now</Text>
-            </TouchableOpacity>
-          )}
         </View>
-      )}
-    </View>
+      ))}
+      <TouchableOpacity onPress={onSkip} style={styles.skip}>
+        <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>{value == null ? 'Skip this season' : 'Next season'}</Text>
+      </TouchableOpacity>
+    </ReanimatedView.View>
   );
 }
 
-// seasons: normalized season list (season_number, episode_count, posterUrl),
-// see normalizeSeasons in services/seasonRatings.js.
-// initialSeasonRatings: { [seasonNumber]: value }, present when continuing or
-// editing a rating that was already given per season.
-// newSeasonNumbers: season numbers not rated yet. When present, only those
-// are shown open by default and the already rated ones sit behind an "Already
-// rated" toggle. Their values are still seeded into `ratings` either way.
-// avgEpisodeMinutes: typical episode length, for the watch time shown per
-// season and for what this save adds to the person's watch time.
 export default function SeasonRatingModal({
   visible, seasons, initialSeasonRatings, newSeasonNumbers, onSubmit, onCancel,
   avgEpisodeMinutes = 42,
@@ -208,32 +160,35 @@ export default function SeasonRatingModal({
     return undefined;
   }, [allRated, changed]);
 
+  const allSeasons = [...newSeasons, ...oldSeasons];
+  const current = allSeasons.find((x) => x.season_number === expanded) || allSeasons[0];
+  const stripRef = useRef(null);
+
+  const select = (number) => {
+    Haptics.selectionAsync();
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    setExpanded(number);
+    const index = allSeasons.findIndex((x) => x.season_number === number);
+    stripRef.current?.scrollTo({ x: Math.max(0, (index - 2) * 58), animated: true });
+  };
+
   const pick = (season, n) => {
     Haptics.selectionAsync();
     const next = { ...ratings, [season.season_number]: n };
     setRatings(next);
-    // Move on to the next season that still has no score, after a beat so the
-    // chosen score is seen first. Nothing left means just close the picker.
+    // Keep showing this season when there is nothing left to move to.
+    setExpanded(season.season_number);
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     advanceTimer.current = setTimeout(() => {
-      const after = newSeasons.find((s) => s.season_number > season.season_number && next[s.season_number] == null)
-        || newSeasons.find((s) => next[s.season_number] == null);
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      setExpanded(after ? after.season_number : null);
-    }, 280);
-  };
-
-  const toggle = (season) => {
-    Haptics.selectionAsync();
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setExpanded((cur) => (cur === season.season_number ? null : season.season_number));
+      const after = newSeasons.find((x) => x.season_number > season.season_number && next[x.season_number] == null)
+        || newSeasons.find((x) => next[x.season_number] == null);
+      if (after) select(after.season_number);
+    }, 220);
   };
 
   const skip = (season) => {
-    Haptics.selectionAsync();
-    const after = newSeasons.find((s) => s.season_number > season.season_number && ratings[s.season_number] == null);
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setExpanded(after ? after.season_number : null);
+    const index = allSeasons.findIndex((x) => x.season_number === season.season_number);
+    select(allSeasons[(index + 1) % allSeasons.length].season_number);
   };
 
   const submit = () => {
@@ -257,22 +212,8 @@ export default function SeasonRatingModal({
         ? `Save ${newlyRated.length} new season${newlyRated.length === 1 ? '' : 's'}`
         : `Save ${values.length} of ${total} seasons`;
 
-  const renderCard = (season) => (
-    <SeasonCard
-      key={season.season_number}
-      season={season}
-      value={ratings[season.season_number] ?? null}
-      expanded={expanded === season.season_number}
-      onToggle={() => toggle(season)}
-      onPick={(n) => pick(season, n)}
-      onSkip={() => skip(season)}
-      avgMinutes={avgEpisodeMinutes}
-      colors={colors}
-    />
-  );
-
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent>
       <BlurView intensity={40} tint="dark" style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <ReanimatedView.View style={screenAnimStyle}>
@@ -287,27 +228,43 @@ export default function SeasonRatingModal({
                     : 'Rate the seasons you have watched. Skipped ones can wait.'}
                 </Text>
 
-                <ScrollView style={{ maxHeight: 340 }} showsVerticalScrollIndicator={false}>
-                  {newSeasons.map(renderCard)}
-
-                  {hasNewSeasons && oldSeasons.length > 0 && (
-                    <View>
-                      <TouchableOpacity
-                        onPress={() => { Haptics.selectionAsync(); setOldSeasonsExpanded((v) => !v); }}
-                        style={styles.oldSeasonsToggle}
-                      >
-                        <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary }}>
-                          {oldSeasonsExpanded ? 'Hide' : 'Show'} already rated ({oldSeasons.length})
+                <ScrollView
+                  ref={stripRef}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10, paddingBottom: 14 }}
+                >
+                  {allSeasons.map((season) => {
+                    const n = season.season_number;
+                    const active = current?.season_number === n;
+                    return (
+                      <PressScale key={n} onPress={() => select(n)} style={{ alignItems: 'center' }} scaleTo={0.94}>
+                        <View style={[styles.thumb, { borderColor: active ? colors.primary : 'transparent', backgroundColor: colors.bg }]}>
+                          {season.posterUrl ? (
+                            <Image source={{ uri: season.posterUrl }} style={styles.poster} contentFit="cover" cachePolicy="memory-disk" />
+                          ) : (
+                            <View style={[styles.poster, { alignItems: 'center', justifyContent: 'center' }]}>
+                              <Tv size={16} color={colors.textSecondary} />
+                            </View>
+                          )}
+                        </View>
+                        <Text style={{ ...TYPOGRAPHY.captionBold, color: ratings[n] != null ? colors.primary : colors.textSecondary }}>
+                          S{n}{ratings[n] != null ? ` \u00B7 ${ratings[n]}` : ''}
                         </Text>
-                        {oldSeasonsExpanded
-                          ? <ChevronUp size={14} color={colors.textSecondary} />
-                          : <ChevronDown size={14} color={colors.textSecondary} />}
-                      </TouchableOpacity>
-                      {oldSeasonsExpanded && oldSeasons.map(renderCard)}
-                    </View>
-                  )}
+                      </PressScale>
+                    );
+                  })}
                 </ScrollView>
-
+                {current && (
+                  <SeasonStage
+                    season={current}
+                    value={ratings[current.season_number] ?? null}
+                    onPick={(n) => pick(current, n)}
+                    onSkip={() => skip(current)}
+                    avgMinutes={avgEpisodeMinutes}
+                    colors={colors}
+                  />
+                )}
                 <View style={[styles.summary, { borderTopColor: colors.border }]}>
                   <AnimatedProgressBar progress={total ? values.length / total : 0} colors={colors} trackHeight={8} />
                   <View style={styles.summaryRow}>
@@ -343,7 +300,7 @@ export default function SeasonRatingModal({
                     >
                       <Lock size={11} color={visibility !== 'everyone' ? '#fff' : colors.textSecondary} />
                     </View>
-                    <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Additional settings</Text>
+                    <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>{visibility === 'everyone' ? 'Visible to everyone' : visibility === 'none' ? 'Only you' : 'Limited audience'} · Change</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -355,8 +312,8 @@ export default function SeasonRatingModal({
                   <Text style={styles.submitBtnText}>{submitLabel}</Text>
                 </PressScale>
 
-                <PressScale onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCancel(); }} style={styles.cancelLink} scaleTo={0.95}>
-                  <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption }}>Cancel</Text>
+                <PressScale onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCancel(); }} style={[styles.cancelLink, { backgroundColor: colors.bg }]} scaleTo={0.97}>
+                  <Text style={{ color: colors.text, ...TYPOGRAPHY.bodyBold }}>Cancel</Text>
                 </PressScale>
               </>
             )}
@@ -387,17 +344,19 @@ export default function SeasonRatingModal({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.30)', justifyContent: 'center', padding: 24 },
-  card: { borderRadius: RADIUS.xl, padding: 20, borderWidth: 1 },
-  seasonCard: { borderRadius: RADIUS.lg, borderWidth: 1, padding: 10, marginBottom: 10 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.30)', justifyContent: 'flex-end' },
+  card: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, maxHeight: '92%' },
+  seasonCard: { borderRadius: RADIUS.lg, borderWidth: 0, padding: 10, marginBottom: 10 },
   seasonHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   poster: { width: 38, height: 56, borderRadius: 6 },
   scorePill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.pill,
   },
-  dotRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  dot: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  dotRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+  dot: { width: 56, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  thumb: { borderWidth: 2, borderRadius: 9, padding: 2, marginBottom: 4 },
+  skip: { alignSelf: 'center', minHeight: 40, paddingHorizontal: 20, justifyContent: 'center' },
   oldSeasonsToggle: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 10, marginBottom: SPACING.sm,
@@ -409,5 +368,5 @@ const styles = StyleSheet.create({
     borderRadius: 16, paddingVertical: 14, marginTop: 12,
   },
   submitBtnText: { color: '#fff', ...TYPOGRAPHY.bodyBold },
-  cancelLink: { marginTop: 12, alignSelf: 'center' },
+  cancelLink: { marginTop: 10, minHeight: 52, borderRadius: 16, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
 });

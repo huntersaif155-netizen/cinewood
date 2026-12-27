@@ -19,7 +19,7 @@ function Avatar({ uri, name, colors, size = 40 }) {
   );
 }
 
-// content: { id, name, thumbnailUrl } — whatever ContentDetailScreen
+// content: { id, name, thumbnailUrl }, whatever ContentDetailScreen
 // already has in state. Only friends are ever listed here (see getFriends
 // / sendRecommendation's own friend check).
 export default function RecommendModal({ visible, onClose, sender, content }) {
@@ -46,7 +46,7 @@ export default function RecommendModal({ visible, onClose, sender, content }) {
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       // Already-recommended / not-a-friend errors are informational, not
-      // scary — surfaced inline rather than a blocking alert.
+      // scary, surfaced inline rather than a blocking alert.
       setFriends((prev) => prev.map((f) => (f.id === friend.id ? { ...f, error: err.message } : f)));
     } finally {
       setSendingId(null);
@@ -56,7 +56,7 @@ export default function RecommendModal({ visible, onClose, sender, content }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <BlurView intensity={45} tint="dark" style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <Text style={{ color: colors.text, ...TYPOGRAPHY.headingXS }}>Recommend to a friend</Text>
             <TouchableOpacity onPress={onClose} style={{ padding: 4 }}>
@@ -68,7 +68,7 @@ export default function RecommendModal({ visible, onClose, sender, content }) {
             <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
           ) : friends.length === 0 ? (
             <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption, marginVertical: 20 }}>
-              Add some friends first — recommendations are just for your Cinewood friends.
+              Add some friends first, recommendations are just for your Cinewood friends.
             </Text>
           ) : (
             <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>

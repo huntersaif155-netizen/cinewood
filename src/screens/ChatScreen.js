@@ -863,8 +863,8 @@ export default function ChatScreen({ navigation, route }) {
             style={[
               styles.bubble,
               isMine
-                ? { backgroundColor: colors.primary, borderBottomRightRadius: 4 }
-                : { backgroundColor: colors.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
+                ? { backgroundColor: colors.primary, borderBottomRightRadius: 6 }
+                : { backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
             ]}
           >
             {showSenderName && <Text style={[styles.senderName, { color: colors.primary }]}>{item.senderName}</Text>}
@@ -1296,7 +1296,7 @@ const styles = StyleSheet.create({
   messageRowCard: { marginVertical: SPACING.sm, alignItems: 'center' },
   messageRowMine: { justifyContent: 'flex-end' },
   messageRowTheirs: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '78%', paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.lg },
+  bubble: { maxWidth: '78%', paddingHorizontal: SPACING.md, paddingVertical: 10, borderRadius: 20 },
   senderName: { ...TYPOGRAPHY.overline, marginBottom: 2 },
   senderNameAboveCard: { ...TYPOGRAPHY.overline, marginBottom: 2, marginLeft: 2 },
   bubbleTextMine: { color: '#fff', ...TYPOGRAPHY.body },

@@ -21,7 +21,7 @@ function formatDate(d) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-// badge: from getBadgeShelfData — { unlocked, progress, progressLabel, earnedAt, ... }
+// badge: from getBadgeShelfData, { unlocked, progress, progressLabel, earnedAt, ... }
 export default function BadgeDetailSheet({ badge, visible, onClose, userId, isSelf, isFeatured, onToggleFeatured, onShare }) {
   const colors = useThemeColors();
   const translateY = useRef(new Animated.Value(400)).current;
@@ -53,7 +53,7 @@ export default function BadgeDetailSheet({ badge, visible, onClose, userId, isSe
         <Animated.View
           style={[
             styles.sheet,
-            { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ translateY }] },
+            { backgroundColor: colors.surface, borderColor: colors.surface, transform: [{ translateY }] },
           ]}
         >
           <View style={styles.grabber} />

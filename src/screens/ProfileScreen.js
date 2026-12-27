@@ -15,7 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../services/firebase';
 import {
   getUserRatings, ensureUserProfile, getFriends, getWatchlist, getFollowedPeople,
-  updateContentRuntime, getUserProfile, reconcileFriendCount,
+  updateContentRuntime, getUserProfile, reconcileFriendCount, invalidateFriendsCache,
 } from '../services/db';
 import { getRuntimeMinutes } from '../services/tmdb';
 import { useThemeColors } from '../theme/palette';
@@ -24,7 +24,7 @@ import RatingBadge from '../components/RatingBadge';
 import RatingHistogram from '../components/RatingHistogram';
 import BadgeShelf from '../components/BadgeShelf';
 import BadgeToast from '../components/BadgeToast';
-import { checkAndAwardBadges, refreshLegacyBadgeData } from '../services/badges';
+import { checkAndAwardBadges, recomputeAndPersistBadgeStats } from '../services/badges';
 import StatNumber from '../components/StatNumber';
 import { StatSkeleton, BioSkeleton, TasteCardSkeleton, HistogramSkeleton, PosterRowSkeleton } from '../components/ProfileSkeletons';
 import { SkeletonBlock } from '../components/Skeleton';
@@ -108,38 +108,6 @@ export default function ProfileScreen({ navigation }) {
   const celebratedThisSessionRef = useRef(false);
   const cacheRef = useRef({});
 
-  const [refreshEligible, setRefreshEligible] = useState(false);
-  const [refreshRunning, setRefreshRunning] = useState(false);
-
-  const runLegacyRefresh = useCallback(() => {
-    if (!user || refreshRunning) return;
-    Alert.alert(
-      'Refresh your ratings?',
-      "This scans everything you've rated and watchlisted and re-fetches missing data so your badges catch up. It can take a minute. You can run it again any time.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Refresh',
-          onPress: async () => {
-            setRefreshRunning(true);
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            try {
-              const { titlesUpdated } = await refreshLegacyBadgeData(user.uid);
-              loadLiveData(); // force Profile's own data to re-read fresh, not the just-invalidated cache
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              Alert.alert('Done', `Updated ${titlesUpdated} title${titlesUpdated === 1 ? '' : 's'}. Your badges are refreshed.`);
-            } catch (err) {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              Alert.alert("Couldn't refresh", err.message || 'Something went wrong. Try again in a bit.');
-            } finally {
-              setRefreshRunning(false);
-            }
-          },
-        },
-      ]
-    );
-  }, [user, refreshRunning]);
-
   useLayoutEffect(() => {
     navigation.setOptions({
       title: profileLoaded && username ? `@${username}` : 'Profile',
@@ -157,18 +125,6 @@ export default function ProfileScreen({ navigation }) {
       ),
       headerRight: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {refreshEligible && (
-            <TouchableOpacity
-              onPress={runLegacyRefresh}
-              disabled={refreshRunning}
-              style={{ padding: 6, opacity: refreshRunning ? 0.5 : 1 }}
-              activeOpacity={0.7}
-            >
-              {refreshRunning
-                ? <ActivityIndicator size="small" color={colors.text} />
-                : <RefreshCw size={19} color={colors.text} />}
-            </TouchableOpacity>
-          )}
           <TouchableOpacity
             onPress={() => { Haptics.selectionAsync(); setInviteVisible(true); }}
             style={{ padding: 6 }}
@@ -196,7 +152,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
       ),
     });
-  }, [navigation, colors, topTenThisYear.length, currentYear, refreshEligible, refreshRunning, runLegacyRefresh, profileLoaded, username]);
+  }, [navigation, colors, topTenThisYear.length, currentYear, profileLoaded, username]);
 
   useEffect(() => {
     if (!user) return;
@@ -251,7 +207,6 @@ export default function ProfileScreen({ navigation }) {
         if ('bio' in cached) {
           setBio(cached.bio || '');
           if (cached.username) setUsername(cached.username);
-          setRefreshEligible(!!cached.refreshEligible);
           setProfileLoaded(true);
         }
         cacheRef.current = { ...cacheRef.current, ...cached };
@@ -335,9 +290,6 @@ export default function ProfileScreen({ navigation }) {
         // (a plain date check against the real Firebase Auth signup
         // timestamp every account already has, not a Firestore flag some
         // admin has to flip per-account.
-        const joined = profile?.joinedAt ? new Date(profile.joinedAt) : null;
-        const eligible = !!joined && joined < LEGACY_REFRESH_CUTOFF;
-        setRefreshEligible(eligible);
         const nextBio = profile?.bio;
         // A cold-start Firestore read can occasionally come back before the
         // SDK has fully synced with the server, if that happens, it must
@@ -363,7 +315,7 @@ export default function ProfileScreen({ navigation }) {
         // beat on every load because it rendered off the initial empty
         // state before this resolved. Gate the card on this instead.
         setProfileLoaded(true);
-        persistPartial({ bio: nextBio || cacheRef.current?.bio || '', username: profile?.username || null, refreshEligible: eligible });
+        persistPartial({ bio: nextBio || cacheRef.current?.bio || '', username: profile?.username || null });
 
         const { isComplete } = computeProfileCompletion({ hasPhoto: !!user.photoURL, hasBio: !!nextBio || bioEverSet });
         if (!isComplete || celebratedThisSessionRef.current) return;
@@ -390,23 +342,24 @@ export default function ProfileScreen({ navigation }) {
 
   // "Opens the app again", the app itself coming back to the foreground,
   // not just switching back to this tab.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') loadLiveData();
-    });
-    return () => sub.remove();
-  }, [loadLiveData]);
 
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const handlePullRefresh = useCallback(async () => {
+    if (!user) return;
     Haptics.selectionAsync();
     setPullRefreshing(true);
     try {
+      // Recalculate and save the stats first, then read everything back.
+      // The stat numbers roll to their new values on their own.
+      invalidateFriendsCache(user.uid);
+      await recomputeAndPersistBadgeStats(user.uid);
       await loadLiveData();
+    } catch (err) {
+      Alert.alert("Couldn't refresh", 'Check your connection and pull down again.');
     } finally {
       setPullRefreshing(false);
     }
-  }, [loadLiveData]);
+  }, [user?.uid, loadLiveData]);
 
 
   useEffect(() => {

@@ -116,6 +116,7 @@ export default function CfinderResultCard({
         extra: { stars, ...(partial ? { seasonLabel: formatSeasonLabel(ratedSeasonNumbers({ seasonRatings })) } : {}) },
       }).catch(() => {});
       const stats = await recordRatingAdded(user.uid, {
+        contentId,
         stars, contentGenres: item.genres, contentYear: item.year ? Number(item.year) : null,
         wasFirstRatingOnContent: false, wasInWatchlist: inWatchlist, mediaType: item.mediaType,
         // Only the rated seasons' watch time when rated in part (a whole

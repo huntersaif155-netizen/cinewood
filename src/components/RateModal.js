@@ -54,17 +54,17 @@ export default function RateModal({
   const [rating, setRating] = useState(initialRating || 5.0);
   const [recommendPercent, setRecommendPercent] = useState(70);
   const [celebrating, setCelebrating] = useState(false);
-  // Additional settings — optional, reached via the small lock/info icon
+  // Additional settings, optional, reached via the small lock/info icon
   // on the last step (see below). Not mandatory to touch; visibility
   // defaults to 'everyone', identical to today's behavior, if the user
   // never opens it. 'rate' / 'privacy' / 'contacts' are the 3 screens in
-  // this modal's own little push/pop stack — see navigateTo below.
+  // this modal's own little push/pop stack, see navigateTo below.
   const [screen, setScreen] = useState('rate');
   const [visibility, setVisibility] = useState(initialVisibility);
   const [visibilityUserIds, setVisibilityUserIds] = useState(initialVisibilityUserIds);
   const [friends, setFriends] = useState([]);
 
-  // Fetched lazily, only once someone actually opens Privacy — most
+  // Fetched lazily, only once someone actually opens Privacy, most
   // ratings never touch this screen at all.
   useEffect(() => {
     if (screen !== 'privacy' || friends.length || !auth.currentUser) return;
@@ -79,7 +79,7 @@ export default function RateModal({
   }));
 
   // Push/pop between this modal's 3 internal screens with a quick
-  // slide + fade — "its own screen, with a way back" without needing a
+  // slide + fade, "its own screen, with a way back" without needing a
   // real navigator route (this whole thing lives inside one RN <Modal>).
   const navigateTo = (next, direction) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -97,7 +97,7 @@ export default function RateModal({
   useEffect(() => {
     if (visible) {
       // Re-sync from whatever this title's existing rating (if any) was
-      // already set to — opening the modal to edit a rating that was
+      // already set to, opening the modal to edit a rating that was
       // marked private shouldn't silently default it back to Everyone.
       setVisibility(initialVisibility);
       setVisibilityUserIds(initialVisibilityUserIds);
@@ -133,7 +133,7 @@ export default function RateModal({
     if (step === 0) {
       playConfirmSound();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      // A perfect score gets a little fanfare before moving on — the
+      // A perfect score gets a little fanfare before moving on, the
       // "5-star" celebration moment from the design brief, translated to
       // this screen's 1–10 scale as a 10/10.
       if (rating === 10) {
@@ -173,12 +173,12 @@ export default function RateModal({
   const isLastStep = step === TOTAL_STEPS - 1;
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent>
       <BlurView intensity={40} tint="dark" style={styles.backdrop}>
         <Animated.View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.primary },
+            { backgroundColor: colors.surface, borderColor: colors.surface, shadowColor: colors.primary },
             { transform: [{ scale: cardScale }, { translateY: slideAnim }], opacity: cardOpacity },
           ]}
         >
@@ -210,7 +210,7 @@ export default function RateModal({
                   ))}
                 </View>
 
-                {/* Step 0 — Rating */}
+                {/* Step 0, Rating */}
                 {step === 0 && (
                   <>
                     <Text style={[styles.stepTitleText, styles.stepTitle, { color: colors.text }]}>Rate this</Text>
@@ -227,7 +227,7 @@ export default function RateModal({
                   </>
                 )}
 
-                {/* Step 1 — Recommend percentage */}
+                {/* Step 1, Recommend percentage */}
                 {step === 1 && (
                   <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
@@ -246,7 +246,7 @@ export default function RateModal({
                       icon={ThumbsUp}
                     />
 
-                    {/* Entry point into Privacy — deliberately just this
+                    {/* Entry point into Privacy, deliberately just this
                         one small icon, no explanatory copy out here; it's
                         what someone curious taps to find out more. Lights
                         up once a non-default choice is set, as the only
@@ -255,7 +255,7 @@ export default function RateModal({
                       <TouchableOpacity
                         onPress={() => navigateTo('privacy', 1)}
                         activeOpacity={0.7}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.bg }}
                       >
                         <View
                           style={{
@@ -266,7 +266,7 @@ export default function RateModal({
                           <Lock size={11} color={visibility !== 'everyone' ? '#fff' : colors.textSecondary} />
                         </View>
                         <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>
-                          Additional settings
+                          {visibility === 'everyone' ? 'Visible to everyone' : visibility === 'none' ? 'Only you' : 'Limited audience'} · Change
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -286,7 +286,7 @@ export default function RateModal({
                 </View>
 
                 <PressScale onPress={cancel} style={styles.cancelLink} scaleTo={0.95}>
-                  <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption }}>Cancel</Text>
+                  <Text style={{ color: colors.text, ...TYPOGRAPHY.bodyBold }}>Cancel</Text>
                 </PressScale>
               </>
             )}
@@ -318,12 +318,11 @@ export default function RateModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.30)',
-    justifyContent: 'center', padding: 24,
+    justifyContent: 'flex-end',
   },
   card: {
-    borderRadius: 28,
-    padding: 24, borderWidth: 1,
-    shadowOpacity: 0.2, shadowRadius: 24, elevation: 12,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    padding: 24, paddingBottom: 36,
   },
   celebrateOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -338,5 +337,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginTop: 24 },
   nextBtn: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center' },
   nextBtnText: { color: '#fff', ...TYPOGRAPHY.bodyBold },
-  cancelLink: { marginTop: 16, alignSelf: 'center' },
+  cancelLink: { marginTop: 10, minHeight: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
 });

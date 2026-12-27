@@ -13,9 +13,9 @@ function romanize(n) {
 }
 
 // badges: array of upgraded progressive-badge results (from
-// evaluateBadgeProgress/checkAndAwardBadges's `upgraded` array — each has
+// evaluateBadgeProgress/checkAndAwardBadges's `upgraded` array, each has
 // { ...badgeDef, level, previousLevel, progressLabel, name, ... }).
-// Deliberately a different shape/copy from BadgeUnlockModal — "an existing
+// Deliberately a different shape/copy from BadgeUnlockModal, "an existing
 // achievement evolved", not "you found something new".
 export default function BadgeUpgradeModal({ badges, onClose }) {
   const colors = useThemeColors();
@@ -45,7 +45,7 @@ export default function BadgeUpgradeModal({ badges, onClose }) {
   return (
     <Modal visible={visible} transparent animationType="fade">
       <BlurView intensity={50} tint="dark" style={styles.backdrop}>
-        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, transform: [{ scale }] }]}>
+        <Animated.View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface, transform: [{ scale }] }]}>
           <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.captionBold, letterSpacing: 0.5, textTransform: 'uppercase' }}>
             Badge Upgraded
           </Text>

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getUserRatings, getAllContent, getWatchlist, ensureContentDoc } from './db';
 import { getTMDbRecommendations, getTMDbBackdrop } from './tmdb';
 import { doc, setDoc } from 'firebase/firestore';
@@ -46,6 +47,26 @@ function recencyWeight(rating) {
 // candidate instead of 12, and skips genre/tag row-building entirely,
 // falling back to a single top-tag or top-genre lookup only if
 // becauseYouRated comes up empty.
+// Same pick all day, a different one tomorrow. Titles shown in the last 30
+// days are skipped while there are other matches left.
+async function chooseDailyPick(userId, pool, ratedIds) {
+  const key = `dailyPick:${userId}`;
+  const today = new Date().toDateString();
+  let saved = {};
+  try { saved = JSON.parse(await AsyncStorage.getItem(key)) || {}; } catch { saved = {}; }
+  if (saved.day === today && saved.pick && !ratedIds.has(saved.pick.item.tmdbId)) return saved.pick;
+
+  const shown = saved.shown || [];
+  const fresh = pool.filter((p) => !shown.includes(p.item.tmdbId));
+  // If everything was shown already, take the one shown longest ago.
+  const next = fresh[0]
+    || [...pool].sort((a, b) => shown.indexOf(a.item.tmdbId) - shown.indexOf(b.item.tmdbId))[0];
+  if (!next) return null;
+  const history = [...shown.filter((id) => id !== next.item.tmdbId), next.item.tmdbId].slice(-30);
+  AsyncStorage.setItem(key, JSON.stringify({ day: today, pick: next, shown: history })).catch(() => {});
+  return next;
+}
+
 export async function getHeroPickForUser(userId) {
   if (!userId) return null;
 
@@ -64,24 +85,24 @@ export async function getHeroPickForUser(userId) {
   let tasteProfile = buildTasteProfile(userRatings, watchlistWithContent);
   tasteProfile = applyTasteOverrides(tasteProfile, cinetune);
 
-  let heroPick = null;
+  // A pool of good matches, best first, so there is something new to show each day.
+  const pool = [];
   const becauseYouRatedRaw = userRatings.length > 0
-    ? await buildBecauseYouRated(userRatings, tasteProfile, allContent, 1, cinetune.blockedGenreIds)
+    ? await buildBecauseYouRated(userRatings, tasteProfile, allContent, 15, cinetune.blockedGenreIds)
     : null;
-  if (becauseYouRatedRaw?.items?.length > 0) {
-    const heroItem = becauseYouRatedRaw.items[0];
-    heroPick = { item: heroItem, reason: { type: 'seed', title: becauseYouRatedRaw.seedTitles.get(heroItem.tmdbId) || null } };
-  } else {
-    const tagRows = buildTagRows(tasteProfile, allContent, userRatings, watchlistWithContent);
-    if (tagRows.length > 0) {
-      heroPick = { item: tagRows[0].items[0], reason: { type: 'tag', tag: tagRows[0].tag } };
-    } else {
-      const genreRows = await buildGenreRows(userRatings, tasteProfile, allContent);
-      if (genreRows.length > 0) {
-        heroPick = { item: genreRows[0].items[0], reason: { type: 'genre', genre: genreRows[0].genre } };
-      }
-    }
+  (becauseYouRatedRaw?.items || []).forEach((item) => pool.push({
+    item, reason: { type: 'seed', title: becauseYouRatedRaw.seedTitles.get(item.tmdbId) || null },
+  }));
+  if (pool.length < 7) {
+    buildTagRows(tasteProfile, allContent, userRatings, watchlistWithContent)
+      .forEach((row) => row.items.forEach((item) => pool.push({ item, reason: { type: 'tag', tag: row.tag } })));
   }
+  if (pool.length < 7) {
+    (await buildGenreRows(userRatings, tasteProfile, allContent))
+      .forEach((row) => row.items.forEach((item) => pool.push({ item, reason: { type: 'genre', genre: row.genre } })));
+  }
+  const ratedIds = new Set(userRatings.map((r) => r.content.tmdbId).filter(Boolean));
+  const heroPick = await chooseDailyPick(userId, pool.filter((p) => p.item && !ratedIds.has(p.item.tmdbId)), ratedIds);
 
   if (heroPick?.item && !heroPick.item.backdropUrl) {
     heroPick.item = await backfillBackdrop(heroPick.item);

@@ -195,7 +195,7 @@ function invalidateRatingsForContent(contentId) { ratingsForContentCache.delete(
 // friend shows up without waiting out the TTL.
 const FRIENDS_CACHE_TTL_MS = 2 * 60 * 1000;
 const friendsCache = new Map(); // userId -> { data, ts }
-function invalidateFriendsCache(userId) { friendsCache.delete(userId); }
+export function invalidateFriendsCache(userId) { friendsCache.delete(userId); }
 
 export async function addContent({ name, thumbnailUrl, year, genres, addedBy, tmdbId, overview, mediaType, tmdbRating }) {
   const ref = await addDoc(collection(db, 'content'), {

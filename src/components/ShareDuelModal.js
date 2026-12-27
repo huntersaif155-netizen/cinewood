@@ -11,7 +11,7 @@ import { useThemeColors } from '../theme/palette';
 import { SPACING, TYPOGRAPHY } from '../theme/tokens';
 
 // Same shape/flow as AttachToChatModal, but for sharing a Duel into a chat
-// instead of a title — picks a friend, opens/creates the direct chat, and
+// instead of a title, picks a friend, opens/creates the direct chat, and
 // hands off an `attachedDuel` route param for ChatScreen to turn into a
 // real message (see sendDuelCardMessage in services/db.js).
 export default function ShareDuelModal({ visible, onClose, navigation, sender, duelCard }) {
@@ -63,7 +63,7 @@ export default function ShareDuelModal({ visible, onClose, navigation, sender, d
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <BlurView intensity={45} tint="dark" style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Swords size={16} color={colors.primary} />

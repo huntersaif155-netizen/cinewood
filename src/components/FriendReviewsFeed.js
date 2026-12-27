@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
     borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg,
-    borderWidth: 1, borderBottomWidth: 0, padding: SPACING.lg, paddingBottom: SPACING.xl,
+    padding: SPACING.lg, paddingBottom: SPACING.xl,
   },
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(150,150,150,0.4)', alignSelf: 'center', marginBottom: SPACING.md },
 });

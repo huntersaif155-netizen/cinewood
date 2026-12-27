@@ -7,7 +7,7 @@ import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 import Confetti from './Confetti';
 
-// One combined reveal instead of a stack of individual unlock modals —
+// One combined reveal instead of a stack of individual unlock modals,
 // the whole point of pacing the import badge window (see
 // services/badges.js) is to avoid bombarding someone with popups right
 // after a bulk import, so this replaces all of that with a single "here's
@@ -36,7 +36,7 @@ export default function ImportBadgeSummaryModal({ visible, newlyUnlockedCount, u
       <BlurView intensity={60} tint="dark" style={styles.backdrop}>
         {hasAny && <Confetti />}
         <Animated.View style={{ opacity, transform: [{ scale }], width: '100%', maxWidth: 340 }}>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
             <View style={[styles.iconWrap, { backgroundColor: `${colors.primary}1A` }]}>
               <Sparkles size={26} color={colors.primary} />
             </View>
@@ -48,7 +48,7 @@ export default function ImportBadgeSummaryModal({ visible, newlyUnlockedCount, u
             <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.bodySmall, textAlign: 'center', marginTop: 8, lineHeight: 19 }}>
               {hasAny
                 ? "We finished going through what you imported."
-                : "Nothing new unlocked from your import this time — your badge shelf is up to date."}
+                : "Nothing new unlocked from your import this time, your badge shelf is up to date."}
             </Text>
 
             {hasAny && (

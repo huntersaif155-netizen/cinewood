@@ -36,8 +36,8 @@ import { showQuickActions } from './QuickActions';
 // Reanimated + one overlay, so it works on whatever versions are installed.
 // ----------------------------------------------------------------------------
 
-const DURATION_MS = 300;
-const EASING = Easing.bezier(0.2, 0.85, 0.2, 1);
+const DURATION_MS = 380;
+const EASING = Easing.bezier(0.4, 0, 0.2, 1);
 const FALLBACK_DISMISS_MS = 2000;
 
 let hostApi = null;
@@ -163,7 +163,7 @@ function MorphOverlay({ session, W, endH, hdr, p, fade, colors }) {
     return {
       left: -lerp(cx, 0, t),
       top: -lerp(cy, 0, t),
-      opacity: ramp(t, 0.3, 0.85),
+      opacity: ramp(t, 0.45, 1),
     };
   });
 
@@ -175,7 +175,7 @@ function MorphOverlay({ session, W, endH, hdr, p, fade, colors }) {
       width: lerp(bw, W, t),
       height: lerp(bh, HERO_HEIGHT, t),
       borderRadius: lerp(boxRadius, 0, t),
-      opacity: 1 - ramp(t, 0.4, 0.9),
+      opacity: 1 - ramp(t, 0.75, 1),
     };
   });
 
@@ -358,10 +358,10 @@ export function MorphHost() {
       const t1 = setTimeout(() => { try { session.doBack?.(); } catch (e) { /* ignore */ } }, 90);
       // Leave time for the silent pop underneath before revealing the card.
       const t2 = setTimeout(() => {
-        p.value = withTiming(0, { duration: 280, easing: EASING }, (fin) => {
+        p.value = withTiming(0, { duration: 340, easing: EASING }, (fin) => {
           if (fin) runOnJS(fadeOut)();
         });
-      }, 240);
+      }, 180);
       return () => { clearTimeout(t1); clearTimeout(t2); };
     }
     p.value = 0;

@@ -1,10 +1,10 @@
-// Cinewood Duels — scheduled job (design §9)
+// Cinewood Duels, scheduled job (design §9)
 // Run every 5 minutes (set in wrangler.toml). Each run:
 //   1. Auto-closes `ongoing` duels idle for 7+ days (same "I'm Done" transition, endedDebateBy:'auto').
 //   2. Finalizes `in_jury` duels whose votingDeadline has passed: tallies the
 //      authoritative pool (duel.votingMode, snapshotted at end-debate time),
-//      sets status/result/winnerUid, and — guarded by xpAwarded inside the
-//      SAME transaction as the status flip — awards XP exactly once.
+//      sets status/result/winnerUid, and, guarded by xpAwarded inside the
+//      SAME transaction as the status flip, awards XP exactly once.
 //   3. Syncs judgeProfiles.{wins,titlesRatedCount,watchedHoursVerified,
 //      isJudgeOfTheArena} for both contestants after each finalize.
 // ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ async function autoCloseIdleDebates(env) {
     from: [{ collectionId: 'duels' }],
     where: { compositeFilter: { op: 'AND', filters: [
       { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'ongoing' } } },
-      { fieldFilter: { field: { fieldPath: 'startedAt' }, op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: cutoff } } },
+      { fieldFilter: { field: { fieldPath: 'startedAt' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: cutoff } } },
     ] } },
     limit: PAGE_LIMIT,
   });
@@ -85,12 +85,12 @@ async function syncJudgeProfile(env, uid, config, { won }) {
     lastActiveAt: new Date().toISOString(),
   });
 
-  // Mirror onto the user doc as a plain top-level field — same convention
+  // Mirror onto the user doc as a plain top-level field, same convention
   // the client's existing badge system already uses for friendCount/
   // joinedAt (see services/badges.js's buildStats, which spreads
   // badgeStats then explicitly adds a couple of top-level fields on top).
   // This is what lets "Judge of the Arena" exist as a REAL badge in that
-  // system (see data/badges.js) rather than a separate, parallel display —
+  // system (see data/badges.js) rather than a separate, parallel display,
   // the existing checkAndAwardBadges flow picks this up and runs the
   // normal unlock toast/modal the next time it evaluates, same as any
   // other badge, with no new client-side machinery needed.
@@ -109,7 +109,7 @@ async function finalizeExpiredVoting(env) {
     from: [{ collectionId: 'duels' }],
     where: { compositeFilter: { op: 'AND', filters: [
       { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'in_jury' } } },
-      { fieldFilter: { field: { fieldPath: 'votingDeadline' }, op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: now } } },
+      { fieldFilter: { field: { fieldPath: 'votingDeadline' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: now } } },
     ] } },
     limit: PAGE_LIMIT,
   });
@@ -123,7 +123,7 @@ async function finalizeExpiredVoting(env) {
         if (!current || current.status !== 'in_jury') return null; // already finalized by a prior overlapping tick
         if (current.xpAwarded) {
           // Status flip must have failed after XP was already committed in a
-          // prior attempt — just finish the status flip, skip XP entirely.
+          // prior attempt, just finish the status flip, skip XP entirely.
           tx.update(`duels/${duel.id}`, { status: 'finished', finalizedAt: new Date().toISOString() });
           return { ...computeResult(current, config), xpAlreadyAwarded: true };
         }

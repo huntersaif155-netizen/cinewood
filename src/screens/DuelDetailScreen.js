@@ -1,8 +1,9 @@
+import ListRow from '../components/ui/ListRow';
+import { MoreHorizontal, HelpCircle } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, ActivityIndicator, Alert,
-  Share, Modal,
-} from 'react-native';
+  Share, Modal, Pressable } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { Image } from 'expo-image';
@@ -143,6 +144,7 @@ export default function DuelDetailScreen({ route, navigation }) {
   const [liked, setLiked] = useState(false);
   const [results, setResults] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [winModalVisible, setWinModalVisible] = useState(false);
   const wonAlreadyShownRef = useRef(false); // don't re-pop the modal on every re-render while it's open
@@ -159,20 +161,17 @@ export default function DuelDetailScreen({ route, navigation }) {
   }, [duelId]);
 
   useEffect(() => {
-    if (!duel?.contestants) return;
-    setProfiles((prev) => {
-      const missing = duel.contestants.filter((uid) => !prev[uid]);
-      if (missing.length) {
-        Promise.all(missing.map((uid) => getUserProfile(uid).catch(() => null))).then((results_) => {
-          setProfiles((current) => {
-            const next = { ...current };
-            results_.forEach((p, i) => { if (p) next[missing[i]] = p; });
-            return next;
-          });
-        });
-      }
-      return prev;
+    if (!duel?.contestants) return undefined;
+    let active = true;
+    Promise.all(duel.contestants.map((uid) => getUserProfile(uid).catch(() => null))).then((found) => {
+      if (!active) return;
+      setProfiles((current) => {
+        const next = { ...current };
+        found.forEach((p, i) => { if (p) next[duel.contestants[i]] = p; });
+        return next;
+      });
     });
+    return () => { active = false; };
   }, [duel?.contestants]);
 
   useEffect(() => {
@@ -232,8 +231,8 @@ export default function DuelDetailScreen({ route, navigation }) {
   // looking-but-wrong "Them" for both sides, and don't let anyone vote
   // against a side whose name hasn't actually loaded yet.
   const namesReady = !!profiles[uidA] && !!profiles[uidB];
-  const nameA = profiles[uidA]?.name || 'Them';
-  const nameB = profiles[uidB]?.name || 'Them';
+  const nameA = profiles[uidA]?.name || profiles[uidA]?.username || 'Player 1';
+  const nameB = profiles[uidB]?.name || profiles[uidB]?.username || 'Player 2';
   const displayMessages = [...messages, ...pendingMessages];
   const displayVote = myVote || optimisticVote;
 
@@ -379,104 +378,83 @@ export default function DuelDetailScreen({ route, navigation }) {
       keyboardVerticalOffset={headerHeight}
     >
       {/* ---- Header ---- */}
-      <View style={{ padding: SPACING.base, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
-          {duel.posterUrl ? (
-            // Not a true cross-screen shared-element morph from the Arena
-            // card you tapped, that needs a dedicated transition library
-            // (react-navigation-shared-element, or reanimated's
-            // sharedTransitionTag on a newer reanimated/react-native-screens
-            // pairing than what's confirmed installed here) wired up and
-            // tested properly rather than guessed at. This is the safe
-            // version: a settling scale+fade on arrival, so the poster
-            // still feels like it's "landing" into place instead of just
-            // appearing.
-            <Animated.View entering={ZoomIn.duration(320).easing(Easing.out(Easing.back(1.2)))}>
-              <Image source={{ uri: duel.posterUrl }} style={{ width: 44, height: 66, borderRadius: RADIUS.sm }} contentFit="cover" cachePolicy="memory-disk" />
-            </Animated.View>
-          ) : (
-            <View style={{ width: 44, height: 66, borderRadius: RADIUS.sm, backgroundColor: colors.border }} />
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={{ ...TYPOGRAPHY.titleSmall, color: colors.text }} numberOfLines={1}>{duel.contentName}</Text>
-            <View className="flex-row items-center" style={{ gap: SPACING.sm, marginTop: 3 }}>
-              <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.text }} numberOfLines={1}>
-                {nameA} <Text style={{ color: colors.secondary }}>{duel.ratings?.[uidA]}/10</Text>
-              </Text>
-              <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>vs</Text>
-              <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.text }} numberOfLines={1}>
-                {nameB} <Text style={{ color: colors.secondary }}>{duel.ratings?.[uidB]}/10</Text>
-              </Text>
-            </View>
-            <TouchableOpacity onPress={handleCopyId} activeOpacity={0.6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-              <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }} numberOfLines={1}>ID: {duelId}</Text>
-              {copied ? <Check size={11} color={colors.primary} /> : <Copy size={11} color={colors.textSecondary} />}
-            </TouchableOpacity>
+      {/* Face-off: who, what they scored, and where the duel stands. */}
+      <View style={{ paddingHorizontal: SPACING.base, paddingTop: SPACING.sm, paddingBottom: SPACING.base }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.md }}>
+          <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.pill, backgroundColor: colors.surface }}>
+            <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.text }}>
+              {duel.status === 'ongoing' ? '🔥 Debating' : duel.status === 'in_jury' ? '🗳️ Voting open' : '🏁 Final result'}
+            </Text>
           </View>
-        </View>
-
-        {/* Action row, each icon sits in its own grounded chip (consistent
-            filled background) instead of loose floating glyphs, and doubles
-            as where the "I'm Done" action lives now instead of a full-width
-            footer button. */}
-        <View className="flex-row items-center" style={{ gap: SPACING.sm, marginTop: SPACING.md }}>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <InfoButton
-                title="How Duels work"
-                message="Two friends who rated a title very differently make their case, back and forth. Either one can end the debate when they're ready, which opens 72 hours of community voting. Whoever gets more votes wins."
-                size={15}
-              />
-            </View>
-            {isContestant && duel.status !== 'finished' ? (
-              <TouchableOpacity
-                onPress={() => navigation.navigate('JudgeDirectory', { inviteForDuelId: duelId })}
-                style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Gavel size={15} color={colors.textSecondary} />
-              </TouchableOpacity>
-            ) : null}
-            <TouchableOpacity
-              onPress={handleCopyId}
-              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
-              accessibilityLabel="Copy duel ID"
-            >
-              {copied ? <Check size={15} color={colors.primary} /> : <Copy size={15} color={colors.textSecondary} />}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => { Haptics.selectionAsync(); setShareModalVisible(true); }}
-              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
-              accessibilityLabel="Share this duel in a chat"
-            >
-              <Share2 size={15} color={colors.textSecondary} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleToggleLike}
-              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Animated.View
-                pointerEvents="none"
-                style={[{ position: 'absolute', width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: colors.lost }, heartRingStyle]}
-              />
+          <View style={{ flexDirection: 'row' }}>
+            <TouchableOpacity onPress={handleToggleLike} accessibilityLabel="Like this duel" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: colors.lost }, heartRingStyle]} />
               <Animated.View style={heartIconStyle}>
-                <Heart size={15} color={liked ? colors.lost : colors.textSecondary} fill={liked ? colors.lost : 'transparent'} />
+                <Heart size={20} color={liked ? colors.lost : colors.textSecondary} fill={liked ? colors.lost : 'transparent'} />
               </Animated.View>
             </TouchableOpacity>
-          </View>
-
-          {duel.status === 'ongoing' && isContestant ? (
-            <TouchableOpacity
-              onPress={handleEndDebate}
-              disabled={ending}
-              style={{ marginLeft: 'auto', paddingVertical: 7, paddingHorizontal: 14, borderRadius: RADIUS.pill, backgroundColor: `${colors.primary}1F`, opacity: ending ? 0.5 : 1 }}
-            >
-              <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.primary }}>{ending ? 'Ending…' : "I'm Done"}</Text>
+            <TouchableOpacity onPress={() => { Haptics.selectionAsync(); setMenuOpen(true); }} accessibilityLabel="More options" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <MoreHorizontal size={22} color={colors.textSecondary} />
             </TouchableOpacity>
-          ) : null}
+          </View>
         </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {[[uidA, nameA, colors.primary], null, [uidB, nameB, colors.tertiary]].map((side) => {
+            if (!side) {
+              return (
+                <View key="poster" style={{ alignItems: 'center' }}>
+                  {duel.posterUrl ? (
+                    <Image source={{ uri: duel.posterUrl }} style={{ width: 72, height: 108, borderRadius: RADIUS.md }} contentFit="cover" cachePolicy="memory-disk" />
+                  ) : (
+                    <View style={{ width: 72, height: 108, borderRadius: RADIUS.md, backgroundColor: colors.surface }} />
+                  )}
+                  <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, marginTop: 6 }}>VS</Text>
+                </View>
+              );
+            }
+            const [uid, name, tint] = side;
+            const won = results?.winnerUid === uid;
+            return (
+              <Animated.View key={uid || name} entering={ZoomIn.duration(240)} style={{ flex: 1, alignItems: 'center', opacity: results?.winnerUid && !won ? 0.45 : 1 }}>
+                <Text style={{ fontFamily: 'Nunito-Bold', fontSize: 44, color: tint }}>{duel.ratings?.[uid]}</Text>
+                <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.text, maxWidth: '90%' }} numberOfLines={1}>
+                  {won ? '👑 ' : ''}{uid === myUid ? 'You' : name}
+                </Text>
+              </Animated.View>
+            );
+          })}
+        </View>
+
+        {duel.status === 'ongoing' && isContestant ? (
+          <TouchableOpacity
+            onPress={handleEndDebate}
+            disabled={ending}
+            style={{ marginTop: SPACING.md, minHeight: 44, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, opacity: ending ? 0.5 : 1 }}
+          >
+            <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.primary }}>{ending ? 'Ending…' : 'End debate and start voting'}</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
-      {/* ---- Transcript ---- */}
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setMenuOpen(false)}>
+          <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 12, paddingBottom: 28 }}>
+            <ListRow Icon={Share2} label="Share in a chat" onPress={() => { setMenuOpen(false); setShareModalVisible(true); }} />
+            {isContestant && duel.status !== 'finished' ? (
+              <ListRow Icon={Gavel} label="Invite a judge" onPress={() => { setMenuOpen(false); navigation.navigate('JudgeDirectory', { inviteForDuelId: duelId }); }} />
+            ) : null}
+            <ListRow Icon={Copy} label={copied ? 'ID copied' : 'Copy duel ID'} onPress={handleCopyId} />
+            <ListRow
+              Icon={HelpCircle}
+              label="How Duels work"
+              last
+              onPress={() => { setMenuOpen(false); Alert.alert('How Duels work', 'Two friends who rated a title very differently make their case. Either one can end the debate, which opens 72 hours of community voting. The side with more votes wins.'); }}
+            />
+          </View>
+        </Pressable>
+      </Modal>
+
       <FlatList
         ref={listRef}
         data={displayMessages}
@@ -488,7 +466,7 @@ export default function DuelDetailScreen({ route, navigation }) {
           <View style={{ alignItems: 'center', opacity: 0.6 }}>
             <MessageCircle size={28} color={colors.textSecondary} />
             <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.textSecondary, marginTop: 8 }}>
-              {isContestant ? 'No messages yet' : 'Debate hasn\u2019t started'}
+              {isContestant ? 'Make your case first' : 'No arguments yet'}
             </Text>
           </View>
         }
@@ -557,10 +535,10 @@ export default function DuelDetailScreen({ route, navigation }) {
                 <TouchableOpacity
                   onPress={() => handleVote(uidA)}
                   disabled={!namesReady}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: RADIUS.pill, backgroundColor: colors.primary, alignItems: 'center', opacity: namesReady ? 1 : 0.5 }}
+                  style={{ flex: 1, minHeight: 56, paddingHorizontal: 10, justifyContent: 'center', borderRadius: RADIUS.pill, backgroundColor: colors.primary, alignItems: 'center', opacity: namesReady ? 1 : 0.5 }}
                 >
                   {namesReady ? (
-                    <Text style={{ ...TYPOGRAPHY.button, color: '#fff' }} numberOfLines={1}>{nameA}</Text>
+                    <Text style={{ ...TYPOGRAPHY.button, color: '#fff' }} numberOfLines={1}>Vote {nameA}</Text>
                   ) : (
                     <View style={{ width: 60, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.4)' }} />
                   )}
@@ -568,10 +546,10 @@ export default function DuelDetailScreen({ route, navigation }) {
                 <TouchableOpacity
                   onPress={() => handleVote(uidB)}
                   disabled={!namesReady}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: RADIUS.pill, backgroundColor: colors.tertiary, alignItems: 'center', opacity: namesReady ? 1 : 0.5 }}
+                  style={{ flex: 1, minHeight: 56, paddingHorizontal: 10, justifyContent: 'center', borderRadius: RADIUS.pill, backgroundColor: colors.tertiary, alignItems: 'center', opacity: namesReady ? 1 : 0.5 }}
                 >
                   {namesReady ? (
-                    <Text style={{ ...TYPOGRAPHY.button, color: '#fff' }} numberOfLines={1}>{nameB}</Text>
+                    <Text style={{ ...TYPOGRAPHY.button, color: '#fff' }} numberOfLines={1}>Vote {nameB}</Text>
                   ) : (
                     <View style={{ width: 60, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.4)' }} />
                   )}

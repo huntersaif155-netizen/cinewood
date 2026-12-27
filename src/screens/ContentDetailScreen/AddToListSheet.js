@@ -6,11 +6,11 @@ import { AlertCircle, Check, ListVideo, Plus } from 'lucide-react-native';
 import { useThemeColors } from '../../theme/palette';
 import { RADIUS, TYPOGRAPHY, SPACING } from '../../theme/tokens';
 // getUserLists and addItemToList both already exist in services/db (used by
-// My Lists / list detail screens) — this sheet just reuses them.
+// My Lists / list detail screens), this sheet just reuses them.
 import { getUserLists, addItemToList, removeItemFromList } from '../../services/db';
 
 // uid is passed down from ContentDetailScreen (which already has the
-// signed-in user) rather than re-reading auth.currentUser in here — this
+// signed-in user) rather than re-reading auth.currentUser in here, this
 // sheet used to grab it fresh on open, which could occasionally still be
 // null right as the modal mounts, silently producing an empty list.
 export default function AddToListSheet({ visible, onClose, content, uid }) {
@@ -22,7 +22,7 @@ export default function AddToListSheet({ visible, onClose, content, uid }) {
   const [loadError, setLoadError] = useState(null); // null | error message string
 
   const loadLists = () => {
-    if (!uid) { setLoading(false); setLoadError('Not signed in yet — try again in a second.'); return; }
+    if (!uid) { setLoading(false); setLoadError('Not signed in yet, try again in a second.'); return; }
     let cancelled = false;
     setLoading(true);
     setLoadError(null);
@@ -36,7 +36,7 @@ export default function AddToListSheet({ visible, onClose, content, uid }) {
       })
       .catch((e) => {
         if (cancelled) return;
-        // Logged AND shown on-screen (not just console) — this used to
+        // Logged AND shown on-screen (not just console), this used to
         // fail silently into a plain "no lists yet", which looked
         // identical to genuinely having zero lists and made it impossible
         // to tell the two apart from the UI.
@@ -101,7 +101,7 @@ export default function AddToListSheet({ visible, onClose, content, uid }) {
               animate={{ translateY: 0 }}
               exit={{ translateY: 340 }}
               transition={{ type: 'spring', damping: 20, mass: 0.8 }}
-              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.surface }]}
             >
               <View style={styles.grabber} />
               <Text style={[styles.title, { color: colors.text }]}>Add to a list</Text>

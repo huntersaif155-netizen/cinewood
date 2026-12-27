@@ -4,7 +4,7 @@ import { AlertTriangle } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 
-// Cinewood-themed replacement for the native Alert.alert confirm dialog —
+// Cinewood-themed replacement for the native Alert.alert confirm dialog,
 // a simple centered card, since this is a quick yes/no rather than content
 // to review.
 export default function ConfirmModal({
@@ -22,7 +22,7 @@ export default function ConfirmModal({
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           {destructive && (
             <View style={[styles.iconWrap, { backgroundColor: `${colors.lost}1A` }]}>
               <AlertTriangle size={22} color={colors.lost} />

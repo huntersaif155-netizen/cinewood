@@ -63,7 +63,7 @@ export default function PollCreateModal({ visible, onClose, onSubmit, colors }) 
         style={styles.backdrop}
       >
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={handleClose} />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }, shadow(colors, 'float')]}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.surface }, shadow(colors, 'float')]}>
           <View style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <BarChart3 size={18} color={colors.primary} />

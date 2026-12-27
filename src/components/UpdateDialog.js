@@ -1,5 +1,7 @@
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Sparkles } from 'lucide-react-native';
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { Rocket, Download } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
@@ -23,28 +25,37 @@ export default function UpdateDialog({ visible, update, onDismiss }) {
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={() => { if (!forceUpdate) handleLater(); }}
     >
       <View style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <View style={[styles.iconWrap, { backgroundColor: `${colors.primary}1F`, borderColor: `${colors.primary}4D` }]}>
             <Rocket size={28} color={colors.primary} />
           </View>
           <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text, textAlign: 'center', marginTop: 8 }}>
-            New Version Available
+            A new Cinewood is here
           </Text>
           <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, textAlign: 'center', marginTop: 4 }}>
             Version {update.latestVersion} • {update.releaseDate}
           </Text>
 
           {!!update.changelog && (
-            <View style={[styles.changelogBox, { backgroundColor: colors.bg, borderColor: colors.border }]}>
-              <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, marginBottom: 4 }}>
-                WHAT'S NEW
-              </Text>
-              <Text style={{ ...TYPOGRAPHY.body, color: colors.text }}>{update.changelog}</Text>
-            </View>
+            <ScrollView style={{ maxHeight: 260, alignSelf: 'stretch', marginTop: 16 }} showsVerticalScrollIndicator={false}>
+              {update.changelog.split('\n').map((line) => line.trim()).filter(Boolean).map((line, i) => {
+                // "Title:" or "*Title*" becomes a heading, everything else a highlight card.
+                const heading = /^\*.*\*:?$/.test(line) || line.endsWith(':');
+                const text = line.replace(/^[-•*]\s*/, '').replace(/\*/g, '').replace(/:$/, '');
+                return heading ? (
+                  <Text key={i} style={{ ...TYPOGRAPHY.title, color: colors.text, marginTop: 8, marginBottom: 8 }}>{text}</Text>
+                ) : (
+                  <Animated.View key={i} entering={FadeInDown.delay(i * 60)} style={{ flexDirection: 'row', gap: 10, padding: 12, marginBottom: 8, borderRadius: 14, backgroundColor: colors.bg }}>
+                    <Sparkles size={16} color={colors.primary} />
+                    <Text style={{ ...TYPOGRAPHY.bodySmall, color: colors.text, flex: 1 }}>{text}</Text>
+                  </Animated.View>
+                );
+              })}
+            </ScrollView>
           )}
 
           <TouchableOpacity
@@ -53,12 +64,12 @@ export default function UpdateDialog({ visible, update, onDismiss }) {
             onPress={handleDownload}
           >
             <Download size={18} color="#fff" />
-            <Text style={styles.downloadText}>Download Update</Text>
+            <Text style={styles.downloadText}>Update now</Text>
           </TouchableOpacity>
 
           {!forceUpdate && (
             <TouchableOpacity style={styles.laterBtn} activeOpacity={0.7} onPress={handleLater}>
-              <Text style={{ ...TYPOGRAPHY.body, color: colors.textSecondary }}>Later</Text>
+              <Text style={{ ...TYPOGRAPHY.body, color: colors.textSecondary }}>Skip for now</Text>
             </TouchableOpacity>
           )}
 

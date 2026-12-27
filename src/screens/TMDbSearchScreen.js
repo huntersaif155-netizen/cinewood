@@ -232,12 +232,12 @@ export default function TMDbSearchScreen({ navigation }) {
   // the symmetric other half of HomeScreen's drag-to-search gesture, so
   // arriving and leaving read as the same motion in opposite directions,
   // however this screen was actually opened (dragged or just tapped).
-  const slideY = useSharedValue(-SCREEN_HEIGHT);
+  const slideY = useSharedValue(16);
   const slideOpacity = useSharedValue(0);
   const isExitingRef = useRef(false);
 
   useEffect(() => {
-    slideY.value = withTiming(0, { duration: 260 });
+    slideY.value = withTiming(0, { duration: 200 });
     slideOpacity.value = withTiming(1, { duration: 220 });
   }, []);
 
@@ -246,8 +246,8 @@ export default function TMDbSearchScreen({ navigation }) {
       if (isExitingRef.current) return; // already playing the exit, let it through
       e.preventDefault();
       isExitingRef.current = true;
-      slideOpacity.value = withTiming(0, { duration: 180 });
-      slideY.value = withTiming(-SCREEN_HEIGHT, { duration: 220 }, (finished) => {
+      slideOpacity.value = withTiming(0, { duration: 160 });
+      slideY.value = withTiming(16, { duration: 160 }, (finished) => {
         if (finished) runOnJS(navigation.dispatch)(e.data.action);
       });
     });

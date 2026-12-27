@@ -152,8 +152,8 @@ export default function FriendsScreen({ navigation }) {
     navigation.navigate('PublicProfile', { userId: u.id ?? u, userName: name });
   };
 
-  const pillAccent = { backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 };
-  const pillMuted = { backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border };
+  const pillAccent = { backgroundColor: colors.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 };
+  const pillMuted = { backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.border };
 
   if (loading) {
     return (

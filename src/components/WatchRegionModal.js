@@ -8,7 +8,7 @@ import { TYPOGRAPHY, RADIUS, SPACING } from '../theme/tokens';
 import { WATCH_REGIONS } from '../services/watchRegion';
 
 // Opened directly from a Settings row's onPress rather than via
-// navigation.navigate — this is a self-contained modal, not a registered
+// navigation.navigate, this is a self-contained modal, not a registered
 // screen, so it doesn't need a navigator route added for it.
 export default function WatchRegionModal({ visible, currentRegion, onSelect, onClose }) {
   const colors = useThemeColors();
@@ -16,7 +16,7 @@ export default function WatchRegionModal({ visible, currentRegion, onSelect, onC
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <BlurView intensity={40} tint="dark" style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text, textAlign: 'center', marginBottom: 4 }}>
             Where to Watch region
           </Text>
@@ -54,5 +54,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 12, borderBottomWidth: 1,
   },
-  cancelLink: { alignItems: 'center', marginTop: SPACING.md },
+  cancelLink: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: SPACING.md },
 });

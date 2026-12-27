@@ -76,7 +76,7 @@ function chatDisplayPhoto(chat, currentUid) {
   return chat.members?.[otherId]?.photoURL || null;
 }
 
-// Wrapped's Share sheet — primary flow is native to Cinewood: pick a chat
+// Wrapped's Share sheet, primary flow is native to Cinewood: pick a chat
 // or group and drop an interactive Wrapped card straight into it (see
 // sendWrappedMessage in db.js + WrappedChatCard for the receiving side).
 // The original image-export flow (capture a 1080x1920 PNG, hand it to the
@@ -187,7 +187,7 @@ export default function WrappedShareModal({ visible, onClose, data, userName, pe
               ) : chats.length === 0 ? (
                 <View style={{ paddingVertical: 24, alignItems: 'center' }}>
                   <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.caption, textAlign: 'center' }}>
-                    No chats yet — start one from the Chats tab first.
+                    No chats yet, start one from the Chats tab first.
                   </Text>
                 </View>
               ) : (
@@ -208,7 +208,7 @@ export default function WrappedShareModal({ visible, onClose, data, userName, pe
                         onPress={() => handleSendToChat(item)}
                         style={styles.chatRow}
                       >
-                        <View style={[styles.avatar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <View style={[styles.avatar, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
                           {photo ? (
                             <Image source={{ uri: photo }} style={styles.avatarImg} />
                           ) : item.type === 'group' ? (
@@ -268,7 +268,7 @@ export default function WrappedShareModal({ visible, onClose, data, userName, pe
                 )}
               </TouchableOpacity>
               <Text style={[styles.hint, { color: colors.textSecondary }]}>
-                Opens your share sheet — pick Instagram Story, WhatsApp Status, or anywhere else.
+                Opens your share sheet, pick Instagram Story, WhatsApp Status, or anywhere else.
               </Text>
             </>
           )}

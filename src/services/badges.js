@@ -1,4 +1,4 @@
-import {
+import { deleteField,
   doc, getDoc, getDocFromServer, setDoc, updateDoc, increment, arrayUnion,
   collection, getDocs, serverTimestamp, getCountFromServer, writeBatch,
 } from 'firebase/firestore';
@@ -558,6 +558,7 @@ export async function recordRatingAdded(userId, {
   const ratingXP = computeRatingActivityXP({ mediaType, runtimeMinutes });
   const priorTotalXP = userData.leaderboardStats?.xp || 0;
   updates['activityXP'] = increment(ratingXP);
+  if (contentId) updates[`activityXpByContent.${contentId}`] = ratingXP;
   updates['leaderboardStats.xp'] = increment(ratingXP);
   updates['leaderboardStats.level'] = computeLevelInfo(priorTotalXP + ratingXP).level;
 
@@ -805,7 +806,7 @@ function computeStatsFromRatingHistory(ratingPairs, userData) {
 // bestSharedRatingsCount, bestTasteMatchPercent), none of those describe
 // "your current ratings," they describe distinct things that already
 // happened and stay true regardless.
-export async function recomputeAndPersistBadgeStats(userId, { brokenCollectionId } = {}) {
+export async function recomputeAndPersistBadgeStats(userId, { brokenCollectionId, removed } = {}) {
   const ref = doc(db, 'users', userId);
   const [userSnap, ratingPairsAll, watchlist] = await Promise.all([
     getDoc(ref),
@@ -859,7 +860,22 @@ export async function recomputeAndPersistBadgeStats(userId, { brokenCollectionId
   // by a rating's removal-or-not in this calculation, only the
   // activity-XP component moves, so only that delta needs applying.
   const priorActivityXP = userData.activityXP || 0;
-  const activityXPDelta = recomputedActivityXP - priorActivityXP;
+  // XP only goes down when a rating is removed, and then by exactly what that
+  // title awarded. Every other recompute can raise it, never lower it.
+  const restoring = userData.activityXpFormulaVersion !== ACTIVITY_XP_FORMULA_VERSION;
+  const awarded = userData.activityXpByContent || {};
+  // One-time repair: each surviving rating counts for at least the flat
+  // amount it may have been given before its runtime was known.
+  const restored = !restoring ? {} : Object.fromEntries(ratingPairs.map(({ content, rating }) => [content.id, Math.max(
+    computeRatingActivityXP({ mediaType: content?.mediaType, runtimeMinutes: countedRuntimeMinutes(rating, content?.runtimeMinutes) }),
+    computeRatingActivityXP({ mediaType: content?.mediaType }),
+  )]));
+  const historyXP = !restoring ? recomputedActivityXP : Object.values(restored).reduce((a, b) => a + b, 0);
+  const removedXP = removed ? (awarded[removed.contentId] ?? removed.fallbackXP) : 0;
+  const nextActivityXP = removed
+    ? Math.max(0, priorActivityXP - removedXP)
+    : Math.max(priorActivityXP, historyXP);
+  const activityXPDelta = nextActivityXP - priorActivityXP;
   const priorTotalXP = userData.leaderboardStats?.xp || 0;
   const newTotalXP = Math.max(0, priorTotalXP + activityXPDelta);
 
@@ -873,7 +889,9 @@ export async function recomputeAndPersistBadgeStats(userId, { brokenCollectionId
   // reasoning, re-derived from whatever ratings actually survived.
   await setDoc(ref, {
     badgeStats: newBadgeStats,
-    activityXP: recomputedActivityXP,
+    activityXP: nextActivityXP,
+    ...(restoring ? { activityXpByContent: restored } : {}),
+    ...(removed ? { activityXpByContent: { ...restored, [removed.contentId]: deleteField() } } : {}),
     // Every full recompute re-derives activityXP from computeRatingActivityXP
     // as it exists RIGHT NOW, so whatever just got written is, by
     // definition, on the current formula. Stamping the version here is
@@ -899,8 +917,16 @@ export async function recomputeAndPersistBadgeStats(userId, { brokenCollectionId
 // doesn't need to know this is now a full recompute rather than a delta;
 // `badgeMeta` (from the deleted rating doc) is only used for its
 // `collectionKey`, to check whether a franchise completion just broke.
-export async function recordRatingRemoved(userId, { badgeMeta } = {}) {
-  return recomputeAndPersistBadgeStats(userId, { brokenCollectionId: badgeMeta?.collectionKey });
+export async function recordRatingRemoved(userId, { badgeMeta, contentId, rating, content } = {}) {
+  // A fully private rating never earned XP, so removing it takes none.
+  const fallbackXP = rating?.visibility === 'none' ? 0 : computeRatingActivityXP({
+    mediaType: content?.mediaType,
+    runtimeMinutes: countedRuntimeMinutes(rating, content?.runtimeMinutes),
+  });
+  return recomputeAndPersistBadgeStats(userId, {
+    brokenCollectionId: badgeMeta?.collectionKey,
+    removed: contentId ? { contentId, fallbackXP } : undefined,
+  });
 }
 
 // Call after adding/removing a watchlist item, watchlistSize itself is
@@ -966,6 +992,7 @@ export async function recordRatingEdited(userId, { oldStars, newStars }) {
 //   - the "changed my mind" counters, only if an already rated season was
 //     actually changed (rating more seasons is not changing your mind)
 export async function recordSeasonRatingProgress(userId, {
+  contentId,
   oldStars, newStars, oldCountedMinutes, addedMinutes, mediaType = 'tv',
   wasPartial, isPartialNow, editedExisting,
 }) {
@@ -994,6 +1021,7 @@ export async function recordSeasonRatingProgress(userId, {
       - computeRatingActivityXP({ mediaType, runtimeMinutes: oldCountedMinutes });
     if (xpDelta !== 0) {
       updates['activityXP'] = increment(xpDelta);
+      if (contentId) updates[`activityXpByContent.${contentId}`] = increment(xpDelta);
       updates['leaderboardStats.xp'] = increment(xpDelta);
     }
   }

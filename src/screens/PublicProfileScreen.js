@@ -664,8 +664,11 @@ export default function PublicProfileScreen({ navigation, route }) {
                 showsHorizontalScrollIndicator={false}
                 ItemSeparatorComponent={() => <View style={{ width: GRID_GAP }} />}
                 renderItem={({ item }) => (
-                  <View style={{ width: 240 }}>
-                    <DuelCard duel={item} onPress={() => navigation.navigate('DuelDetail', { duelId: item.id })} />
+                  <View style={{ width: 300 }}>
+                    <DuelCard
+                      duel={item}
+                      namesByUid={{ [targetId]: profile?.name, [currentUser?.uid]: 'You' }}
+                      onPress={() => navigation.navigate('DuelDetail', { duelId: item.id })} />
                   </View>
                 )}
               />

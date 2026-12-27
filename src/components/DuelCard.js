@@ -76,7 +76,7 @@ export default function DuelCard({ duel, namesByUid, onPress, index = 0, stagger
           {nameA} ({duel.ratings?.[uidA]}/10) vs {nameB} ({duel.ratings?.[uidB]}/10)
         </Text>
 
-        <View className="flex-row items-center" style={{ gap: SPACING.md, marginTop: SPACING.sm }}>
+        <View className="flex-row items-center" style={{ flexWrap: 'wrap', columnGap: SPACING.md, rowGap: 4, marginTop: SPACING.sm }}>
           <View className="flex-row items-center" style={{ gap: 3 }}>
             <Heart size={13} color={colors.textSecondary} />
             <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>{duel.likeCount || 0}</Text>

@@ -8,10 +8,10 @@ import { TYPOGRAPHY } from '../theme/tokens';
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-// Fully optional — "Skip" is just as valid a path as picking a number, and
+// Fully optional, "Skip" is just as valid a path as picking a number, and
 // both lead straight into the normal RateModal. Only shown before a
 // title's FIRST rating (predicting an edit of an existing rating doesn't
-// make sense — see ContentDetailScreen).
+// make sense, see ContentDetailScreen).
 export default function PredictionModal({ visible, onPredict, onSkip }) {
   const colors = useThemeColors();
   const [selected, setSelected] = useState(null);
@@ -31,7 +31,7 @@ export default function PredictionModal({ visible, onPredict, onSkip }) {
   return (
     <Modal visible={visible} transparent animationType="fade">
       <BlurView intensity={45} tint="dark" style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Sparkles size={18} color={colors.primary} />
             <Text style={{ color: colors.text, ...TYPOGRAPHY.headingXS }}>

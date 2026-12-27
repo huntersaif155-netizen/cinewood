@@ -9,7 +9,7 @@ import { TYPOGRAPHY } from '../theme/tokens';
 import { auth } from '../services/firebase';
 import { JUST_SIGNED_UP_KEY } from '../services/profileCompletion';
 
-// Shown exactly once, right after a brand-new account lands on Home —
+// Shown exactly once, right after a brand-new account lands on Home,
 // SignupScreen sets the AsyncStorage flag this checks for. "Maybe Later"
 // just dismisses; the Profile screen's completion card picks up from there.
 export default function WelcomeProfilePopup({ navigation }) {
@@ -48,7 +48,7 @@ export default function WelcomeProfilePopup({ navigation }) {
           animate={{ opacity: 1, scale: 1, translateY: 0 }}
           transition={{ type: 'spring', damping: 14 }}
           className="w-full rounded-3xl border p-6 items-center"
-          style={{ backgroundColor: colors.surface, borderColor: colors.border }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
         >
           <Buttercup pose="happy" size={90} />
           <Text style={{ ...TYPOGRAPHY.headingSmall, color: colors.text, marginTop: 14, textAlign: 'center' }}>
