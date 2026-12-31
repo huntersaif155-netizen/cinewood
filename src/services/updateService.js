@@ -9,7 +9,7 @@ const DISMISSED_KEY = 'cinewood_dismissed_version_code';
 
 // Bump this manually every time you publish a new build to match the
 // versionCode you enter in the developer panel for that release.
-export const CURRENT_VERSION_CODE = 13;
+export const CURRENT_VERSION_CODE = 14;
 
 export async function fetchLatestUpdate() {
   try {

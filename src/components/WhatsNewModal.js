@@ -3,27 +3,34 @@ import { Modal, View, Text, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
-import { Sparkles, Zap, Trophy, Search, Swords, MousePointerClick, Download } from 'lucide-react-native';
+import { Sparkles, Zap, Trophy, Search, MousePointerClick, Download, Compass, Star, Users, Trash2, Tv, Wrench } from 'lucide-react-native';
 import Button from './ui/Button';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY, SPACING } from '../theme/tokens';
 
 // Change RELEASE_ID and SLIDES for each release. Each user sees them once.
-const RELEASE_ID = 'release-13-final';
+const RELEASE_ID = 'release-14';
 const SLIDES = [
-  { image: require('../../assets/whatsnew/home.jpg'), tag: 'HOME', title: 'Calmer, clearer Home', text: "Your circle sits in one place, and Buttercup brings a new pick for your taste every day." },
-  { image: require('../../assets/whatsnew/seasons.jpg'), tag: 'RATINGS', title: 'Season ratings, rebuilt', text: 'Jump between posters and tap big score buttons that never hide.' },
-  { image: require('../../assets/whatsnew/title.jpg'), tag: 'TITLES', title: 'Title pages that breathe', text: 'A bold Rate button, cleaner sections and a gentler opening animation.' },
-  { image: require('../../assets/whatsnew/chat.jpg'), tag: 'CHAT', title: 'Cleaner conversations', text: 'A new chat list with All and Unread filters, plus rounder bubbles.' },
-  { image: require('../../assets/whatsnew/settings.jpg'), tag: 'SETTINGS', title: 'Simpler Settings', text: 'Everything grouped, so you find it at a glance.' },
-  { tag: 'AND MORE', title: 'Lots of little upgrades', tiles: [
-    { Icon: Swords, label: 'New face-off screen for Duels' },
-    { Icon: Download, label: 'Pull down to refresh your profile' },
-    { Icon: Trophy, label: 'Fairer XP when you remove a title' },
-    { Icon: Search, label: 'Smarter search that forgives typos' },
-    { Icon: MousePointerClick, label: 'Easier Cancel buttons' },
-    { Icon: Zap, label: 'Snappier taps and transitions' },
-    { Icon: Sparkles, label: 'A better update screen' },
+  { tag: 'EXPLORE', title: 'Always something new', text: 'Pull to refresh for a fresh mix, and keep scrolling for more.', tiles: [
+    { Icon: Compass, label: 'New shelves every time' },
+    { Icon: Sparkles, label: 'A few picks based on your taste' },
+    { Icon: Search, label: 'A smoother way into search' },
+  ] },
+  { tag: 'PROFILES', title: 'Your taste, at a glance', text: 'Profiles now tell who you are and what you love.', tiles: [
+    { Icon: Star, label: 'Your four all-time favourites' },
+    { Icon: Users, label: 'Taste match on friends' },
+    { Icon: MousePointerClick, label: 'Hold a photo to zoom in' },
+  ] },
+  { tag: 'RATINGS', title: 'Easier to manage', tiles: [
+    { Icon: Trash2, label: 'Remove many ratings at once' },
+    { Icon: Tv, label: 'A season-by-season journey for shows' },
+    { Icon: Trophy, label: 'Badge pop-ups only for new unlocks' },
+  ] },
+  { tag: 'AND MORE', title: 'Faster and fixed', tiles: [
+    { Icon: Zap, label: 'Quicker startup and Performance mode' },
+    { Icon: Download, label: 'A notification when updates arrive' },
+    { Icon: Wrench, label: 'Titles open the right movie or series' },
+    { Icon: Wrench, label: 'Level and XP stay correct' },
   ] },
 ];
 
