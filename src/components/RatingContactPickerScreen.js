@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Image, TextInput, FlatList, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, FlatList, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { ChevronLeft, Search, Check, Users as UsersIcon } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../theme/palette';
@@ -42,10 +43,10 @@ function Row({ item, selected, onToggle, colors }) {
   );
 }
 
-// WhatsApp/Meta-style "select people" screen — vertical list of friends
+// WhatsApp/Meta-style "select people" screen, vertical list of friends
 // with their DPs, a search bar, tap to check/uncheck, Confirm at the
 // bottom commits the choice back. Nothing is applied until Confirm is
-// tapped — backing out with the chevron discards whatever was toggled
+// tapped, backing out with the chevron discards whatever was toggled
 // this visit, same as every contact-picker pattern this is modeled on.
 export default function RatingContactPickerScreen({ initialSelectedIds, onConfirm, onBack }) {
   const colors = useThemeColors();

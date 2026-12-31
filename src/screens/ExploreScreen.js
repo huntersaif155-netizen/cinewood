@@ -11,15 +11,16 @@ import { BlurView } from 'expo-blur';
 import { useThemeColors } from '../theme/palette';
 import { useTheme } from '../theme/ThemeContext';
 import { shadow, TYPOGRAPHY, SPACING } from '../theme/tokens';
-import { getCombinedQuickList, getCombinedPairedList, ALL_GENRES, SORT_OPTIONS, genreIdForName } from '../services/tmdb';
-import { filterBlockedGenres, getCinetuneSettings } from '../services/cinetune';
-import { getContentByTmdbId, ensureContentDoc, logActivity, getUserProfile } from '../services/db';
-import { getRecommendationsForUser } from '../services/recommendations';
+import { ALL_GENRES, SORT_OPTIONS, genreIdForName } from '../services/tmdb';
+import { getCinetuneSettings } from '../services/cinetune';
+import { ensureContentDoc, logActivity, getUserProfile } from '../services/db';
 import Buttercup from '../components/Buttercup';
 import { auth } from '../services/firebase';
-import TrendingCarousel from '../components/TrendingCarousel';
-import CollectionsCarousel from '../components/CollectionsCarousel';
-import LibraryRow from '../components/LibraryRow';
+import { useLiteMode } from '../services/performance';
+import ExploreFeed from '../components/ExploreFeed';
+import { Frosted } from '../components/Frostlight';
+import { SearchMorphSource } from '../components/SearchMorph';
+import { useIsFocused } from '@react-navigation/native';
 import { useIsScreenFocused } from '../hooks/useIsScreenFocused';
 // Needed now that ExploreHome renders with headerShown: false (removing
 // the native header's "Explore" title bar), without this, content
@@ -27,21 +28,6 @@ import { useIsScreenFocused } from '../hooks/useIsScreenFocused';
 // a header claiming that space.
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const CATEGORIES = [
-  { type: 'quick', key: 'popular', label: 'Popular' },
-  { type: 'quick', key: 'top_rated', label: 'Top Rated' },
-  { type: 'quick', key: 'trending', label: 'Trending' },
-  { type: 'paired', movieKey: 'now_playing', tvKey: 'airing_today', label: 'In Theaters & On Air' },
-  { type: 'paired', movieKey: 'upcoming', tvKey: 'on_the_air', label: 'Upcoming & Ongoing' },
-];
-
-async function fetchCategory(category, page = 1) {
-  return category.type === 'paired'
-    ? getCombinedPairedList(category.movieKey, category.tvKey, page)
-    : getCombinedQuickList(category.key, page);
-}
-
-const EXPLORE_CACHE_KEY = 'explore_sections_snapshot';
 // Last known "has the user crossed the 3-use threshold" flag, cached
 // locally so the Cfinder banner below renders at its final size on the
 // very first frame instead of always starting from the "new user" big
@@ -53,11 +39,10 @@ const CFINDER_FAMILIAR_CACHE_KEY = 'cfinder_banner_familiar';
 export default function ExploreScreen({ navigation }) {
   const colors = useThemeColors();
   const { scheme } = useTheme();
-  const [sections, setSections] = useState(
-    CATEGORIES.reduce((acc, c) => ({ ...acc, [c.key || c.movieKey]: { items: [], loading: true } }), {})
-  );
   const [selectId, setSelectId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const feedRef = useRef(null);
+  const lite = useLiteMode();
 
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [selectedGenres, setSelectedGenres] = useState([]);
@@ -66,13 +51,6 @@ export default function ExploreScreen({ navigation }) {
   const [language, setLanguage] = useState('');
   const [sortBy, setSortBy] = useState('popularity.desc');
 
-  // Personalized rows, built from the same shared taste engine Home and
-  // Cfinder use (see services/recommendations.js / tasteProfile.js),
-  // one profile, reused everywhere, rather than Explore inventing its own
-  // opinion about what someone likes. Fetched independently of the
-  // generic category rows below so a slow personalization read never
-  // blocks the always-available Popular/Trending/etc. sections.
-  const [forYou, setForYou] = useState({ becauseYouRated: null, genreRows: [], tagRows: [] });
   // null = "don't know yet" (nothing cached, first launch ever), the
   // banner stays hidden for that one frame rather than guessing, since
   // guessing wrong is exactly the glitch this replaces. Everything after
@@ -92,46 +70,9 @@ export default function ExploreScreen({ navigation }) {
   // loops with a long pause between sweeps rather than constantly, so it
   // reads as a premium detail, not a distraction.
   const shimmerX = useRef(new Animated.Value(-1)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerX, { toValue: 1, duration: 1400, useNativeDriver: true }),
-        Animated.delay(2600),
-        Animated.timing(shimmerX, { toValue: -1, duration: 0, useNativeDriver: true }),
-        Animated.delay(400),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [shimmerX]);
 
-  useEffect(() => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
-    // getRecommendationsForUser already applies Cinetune's blocked-genre
-    // filter internally (it fetches the settings itself), no need to
-    // filter again here.
-    getRecommendationsForUser(uid)
-      .then((rec) => setForYou({
-        becauseYouRated: rec.becauseYouRated,
-        genreRows: rec.genreRows || [],
-        tagRows: rec.tagRows || [],
-      }))
-      .catch(() => {});
-  }, []);
-
-  // `open` comes from the card's MorphSource (components/CardMorph.js): the
-  // card grows into the detail skeleton, then this push runs.
-  const goToContent = (item, open) => {
-    Haptics.selectionAsync();
-    const go = () => navigation.navigate('ContentDetail', { contentId: item.id, morph: !!open });
-    if (open) open(() => go);
-    else go();
-  };
-
-  const liveLoadedRef = useRef({});
   // Cinetune's blocked genres (services/cinetune.js), kept in a ref
-  // alongside the state so loadSections (called from a couple of places,
+  // alongside the state so async callbacks (called from a couple of places,
   // not always freshly re-created) always reads the current value rather
   // than whatever was in scope when it was defined.
   const [blockedGenreIds, setBlockedGenreIds] = useState([]);
@@ -163,76 +104,15 @@ export default function ExploreScreen({ navigation }) {
       const familiar = (profile?.badgeStats?.cfinderUsesTotal || 0) >= 3;
       setCfinderIsFamiliar(familiar);
       if (familiar) AsyncStorage.setItem(CFINDER_FAMILIAR_CACHE_KEY, 'true').catch(() => {});
-      // Same doc, same read, no extra Firestore call. If sections have
-      // already loaded by the time this resolves, re-filter what's on
-      // screen now rather than waiting for the next pull-to-refresh.
-      const blocked = profile?.cinetune?.blockedGenreIds || [];
-      setBlockedGenreIds(blocked);
-      if (blocked.length) {
-        setSections((prev) => {
-          const next = { ...prev };
-          Object.keys(next).forEach((id) => {
-            next[id] = { ...next[id], items: filterBlockedGenres(next[id].items, blocked) };
-          });
-          return next;
-        });
-      }
+      // The feed reloads itself when the blocked list changes.
+      setBlockedGenreIds(profile?.cinetune?.blockedGenreIds || []);
     }).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    AsyncStorage.getItem(EXPLORE_CACHE_KEY).then((raw) => {
-      if (!raw) return;
-      try {
-        const cached = JSON.parse(raw);
-        setSections((prev) => {
-          const next = { ...prev };
-          Object.keys(cached).forEach((id) => {
-            // Cached sections can predate the user's current Cinetune
-            // blocks (or were themselves cached before blockedGenreIds
-            // had loaded, see the mount-order note above), so a
-            // previously-blocked title could otherwise flash back in
-            // every time this screen mounts until the live fetch
-            // catches up. Filter on the way out of the cache too, not
-            // just on the way in.
-            if (!liveLoadedRef.current[id]) {
-              next[id] = { items: filterBlockedGenres(cached[id], blockedGenreIdsRef.current), loading: false };
-            }
-          });
-          return next;
-        });
-      } catch {
-        // corrupt cache, ignore, live fetch will populate normally
-      }
-    });
-  }, []);
-
-  const loadSections = async ({ showLoading = false } = {}) => {
-    await Promise.all(CATEGORIES.map(async (cat) => {
-      const id = cat.key || cat.movieKey;
-      if (showLoading) setSections((prev) => ({ ...prev, [id]: { items: prev[id]?.items || [], loading: true } }));
-      try {
-        const res = await fetchCategory(cat, 1);
-        liveLoadedRef.current[id] = true;
-        const filtered = filterBlockedGenres(res.results, blockedGenreIdsRef.current);
-        setSections((prev) => ({ ...prev, [id]: { items: filtered, loading: false } }));
-        AsyncStorage.getItem(EXPLORE_CACHE_KEY).then((raw) => {
-          const cached = raw ? JSON.parse(raw) : {};
-          cached[id] = filtered;
-          AsyncStorage.setItem(EXPLORE_CACHE_KEY, JSON.stringify(cached)).catch(() => {});
-        }).catch(() => {});
-      } catch {
-        setSections((prev) => ({ ...prev, [id]: { items: prev[id]?.items || [], loading: false } }));
-      }
-    }));
-  };
-
-  useEffect(() => { loadSections(); }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
     Haptics.selectionAsync();
-    await loadSections({ showLoading: false });
+    await feedRef.current?.refresh();
     setRefreshing(false);
   };
 
@@ -254,28 +134,37 @@ export default function ExploreScreen({ navigation }) {
   };
 
   const isFocused = useIsScreenFocused();
+  const focused = useIsFocused(); // a real value, so effects re-run on tab changes
+
+  useEffect(() => {
+    if (lite || !focused) return undefined;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmerX, { toValue: 1, duration: 1400, useNativeDriver: true }),
+        Animated.delay(2600),
+        Animated.timing(shimmerX, { toValue: -1, duration: 0, useNativeDriver: true }),
+        Animated.delay(400),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [shimmerX, lite, focused]);
 
   // Re-sync Cinetune settings on regaining focus (not just on mount),
   // otherwise blocking a genre in Cinetune and coming straight back here
   // wouldn't be reflected until the next full remount of this screen.
   const cinetuneLoadedOnceRef = useRef(false);
   useEffect(() => {
-    if (!isFocused) return;
+    if (!focused) return;
     const uid = auth.currentUser?.uid;
     if (!uid) return;
     if (!cinetuneLoadedOnceRef.current) { cinetuneLoadedOnceRef.current = true; return; } // covered by the profile-fetch effect above on first mount
     getCinetuneSettings(uid).then((s) => {
       const blocked = s.blockedGenreIds || [];
-      setBlockedGenreIds(blocked);
-      setSections((prev) => {
-        const next = {};
-        Object.keys(prev).forEach((id) => {
-          next[id] = { ...prev[id], items: filterBlockedGenres(prev[id].items, blocked) };
-        });
-        return next;
-      });
+      setBlockedGenreIds((prev) => (prev.join() === blocked.join() ? prev : blocked));
+      feedRef.current?.refreshIfStale();
     }).catch(() => {});
-  }, [isFocused]);
+  }, [focused]);
 
   const handleSelect = async (item, open) => {
     setSelectId(item.tmdbId);
@@ -319,6 +208,11 @@ export default function ExploreScreen({ navigation }) {
     <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 60 }}
+        scrollEventThrottle={200}
+        onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+          feedRef.current?.onScroll(contentOffset.y, layoutMeasurement.height);
+          if (contentSize.height - contentOffset.y - layoutMeasurement.height < 900) feedRef.current?.loadMore();
+        }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
@@ -362,17 +256,22 @@ export default function ExploreScreen({ navigation }) {
             all before this, search only lived on Home. This is the
             expected first move on a discovery screen, so it goes right
             under the header, not buried behind a filter icon. */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => { Haptics.selectionAsync(); navigation.navigate('TMDbSearch'); }}
-          className="flex-row items-center mx-4 mb-2 px-4 rounded-full border"
-          style={{ backgroundColor: colors.surface, borderColor: colors.surface, height: 44 }}
-        >
-          <Search size={17} color={colors.textSecondary} />
-          <Text style={{ marginLeft: 10, ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>
-            Search movies & shows
-          </Text>
-        </TouchableOpacity>
+        <SearchMorphSource placeholder="Search movies & shows…" style={{ marginHorizontal: 16, marginBottom: 8 }}>
+          {(open) => (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => { Haptics.selectionAsync(); open(() => navigation.navigate('TMDbSearch')); }}
+              className="flex-row items-center px-4 rounded-full border"
+              style={{ backgroundColor: colors.surface, borderColor: colors.surface, height: 44 }}
+            >
+              <Search size={17} color={colors.textSecondary} />
+              <Text style={{ marginLeft: 10, ...TYPOGRAPHY.bodySmall, color: colors.textSecondary }}>
+                Search movies & shows…
+              </Text>
+              <Frosted radius={26} depth={6} seed={4} />
+            </TouchableOpacity>
+          )}
+        </SearchMorphSource>
 
         {/* Cfinder, the "narrow it down for me" entry point, deliberately
             placed above the category rows since it's a different kind of
@@ -422,11 +321,13 @@ export default function ExploreScreen({ navigation }) {
                   whatever's actually behind this card (the screen content
                   scrolling underneath), same BlurView already used for
                   ContentDetailScreen's lightbox elsewhere in the app. */}
+              {lite ? null : (
               <BlurView
-                intensity={scheme === 'dark' ? 35 : 55}
-                tint={scheme === 'dark' ? 'dark' : 'light'}
-                style={StyleSheet.absoluteFill}
-              />
+                  intensity={scheme === 'dark' ? 35 : 55}
+                  tint={scheme === 'dark' ? 'dark' : 'light'}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
 
               {/* Soft glow behind the icon, approximates a blurred radial
                   glow with a large, low-opacity circle rather than a real
@@ -495,88 +396,13 @@ export default function ExploreScreen({ navigation }) {
         </TouchableOpacity>
         )}
 
-        {(forYou.becauseYouRated || forYou.tagRows.length > 0 || forYou.genreRows.length > 0) && (
-          <View style={{ marginTop: SPACING.lg }}>
-            <Text style={{ ...TYPOGRAPHY.overline, color: colors.textSecondary, paddingHorizontal: SPACING.base, marginBottom: SPACING.xs }}>For you</Text>
-
-            {forYou.becauseYouRated && (
-              <View style={{ paddingHorizontal: SPACING.base }}>
-                <Text style={{ ...TYPOGRAPHY.title, color: colors.text }}>More like what you've rated</Text>
-                <View style={{ marginTop: SPACING.sm }}>
-                  <LibraryRow items={forYou.becauseYouRated.items} onSelect={goToContent} />
-                </View>
-              </View>
-            )}
-
-            {/* One carousel per top tag (services/tasteProfile.js) rather
-                than a single row blending several together, "loves
-                heist movies" and "loves psychological thrillers" are two
-                different reasons to recommend two different things, and
-                merging them into one row was hiding that. */}
-            {forYou.tagRows.map((row, i) => (
-              <View key={row.tag} style={{ paddingHorizontal: SPACING.base, marginTop: (i > 0 || forYou.becauseYouRated) ? 24 : 0 }}>
-                <Text style={{ ...TYPOGRAPHY.title, color: colors.text }}>Because you're into {row.tag}</Text>
-                <View style={{ marginTop: SPACING.sm }}>
-                  <LibraryRow items={row.items} onSelect={goToContent} />
-                </View>
-              </View>
-            ))}
-
-            {forYou.genreRows.map((row, i) => (
-              <View key={row.genre} style={{ paddingHorizontal: SPACING.base, marginTop: (i > 0 || forYou.becauseYouRated || forYou.tagRows.length > 0) ? 24 : 0 }}>
-                <Text style={{ ...TYPOGRAPHY.title, color: colors.text }}>Top {row.genre} for you</Text>
-                <View style={{ marginTop: SPACING.sm }}>
-                  <LibraryRow items={row.items} onSelect={goToContent} />
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {CATEGORIES.map((c) => {
-          const id = c.key || c.movieKey;
-          const section = sections[id];
-          return (
-            <React.Fragment key={id}>
-              <View style={{ marginTop: SPACING.lg, paddingHorizontal: SPACING.base }}>
-                <View className="flex-row justify-between items-center">
-                  <Text style={{ ...TYPOGRAPHY.title, color: colors.text }}>{c.label}</Text>
-                  <TouchableOpacity
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      navigation.navigate('ExploreCategory', {
-                        filterLabel: c.label,
-                        ...(c.type === 'paired'
-                          ? { pairedKeys: { movieKey: c.movieKey, tvKey: c.tvKey } }
-                          : { filterKey: c.key }),
-                      });
-                    }}
-                  >
-                    <Text style={{ color: colors.primary, ...TYPOGRAPHY.captionBold }}>See All</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <View style={{ marginTop: SPACING.sm }}>
-                  {section.loading ? (
-                    <ActivityIndicator color={colors.primary} style={{ marginTop: SPACING.base }} />
-                  ) : (
-                    <TrendingCarousel
-                      items={section.items}
-                      onSelect={handleSelect}
-                      loadingId={selectId}
-                      autoScroll={false}
-                    />
-                  )}
-                </View>
-              </View>
-              {/* Collections lives right under Trending specifically (not
-                  first, not after everything), its own carousel rather
-                  than a banner, so browsing lists feels like browsing
-                  titles instead of tapping into a separate feature. */}
-              {id === 'trending' && <CollectionsCarousel navigation={navigation} />}
-            </React.Fragment>
-          );
-        })}
+        <ExploreFeed
+          ref={feedRef}
+          navigation={navigation}
+          onSelect={handleSelect}
+          loadingId={selectId}
+          blockedGenreIds={blockedGenreIds}
+        />
       </ScrollView>
 
       {/* Advanced filters modal */}

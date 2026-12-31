@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Modal, View, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback,
-  ScrollView, Image, StyleSheet, ActivityIndicator,
-} from 'react-native';
+import { Modal, View, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { Search, CheckCircle2, Clock, UserPlus, Check, X, ChevronRight } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../theme/palette';

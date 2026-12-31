@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { Bookmark, BookmarkCheck, Star, Info, X, Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { MorphSource } from './CardMorph';

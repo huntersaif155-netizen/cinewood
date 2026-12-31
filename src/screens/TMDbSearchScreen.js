@@ -1,15 +1,11 @@
 import { tabSwipeGuardProps } from '../services/tabSwipeLock';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  View, Text, TextInput, FlatList, Image, TouchableOpacity,
-  ActivityIndicator, Alert, Animated, SafeAreaView, Platform, Keyboard, Dimensions,
-} from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, ActivityIndicator, Alert, Animated, SafeAreaView, Platform, Keyboard, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Search, XCircle, Film, Star, Clock, X, User, Layers } from 'lucide-react-native';
-// Aliased, this file already imports RN's own `Animated` for its existing
-// result-card fade/slide-in; this is reanimated's Animated.View, used only
-// for this screen's own slide-down-from-top entrance/exit (the other half
-// of the drag-to-search gesture started on HomeScreen).
-import ReanimatedAnimated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
+import { Frosted } from '../components/Frostlight';
+import RecentSearches, { RECENT_SEARCHES_KEY } from '../components/RecentSearches';
+import { SearchHeader, cacheRecentSearches, reportSearchBarRect, notifySearchMorphReady, playSearchReturnMorph, forgetSearchMorphReturn, canReturnSearchMorph } from '../components/SearchMorph';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 import * as Haptics from 'expo-haptics';
@@ -25,7 +21,6 @@ import { ensureContentDoc, logActivity, followPerson, unfollowPerson, getFollowe
 import { auth } from '../services/firebase';
 import { useIsScreenFocused } from '../hooks/useIsScreenFocused';
 
-const RECENT_SEARCHES_KEY = 'cinewood_recent_searches';
 const RECENT_SEARCHES_LIMIT = 8;
 
 function ResultCard({ item, onPress, loading, index, colors }) {
@@ -131,40 +126,8 @@ function ResultCard({ item, onPress, loading, index, colors }) {
 // Shown in place of the results list when the search box is empty and
 // there's history to offer, tapping a term re-runs it, the X on a row
 // removes just that one, "Clear" wipes the whole list.
-function RecentSearches({ terms, onSelect, onRemove, onClearAll, colors }) {
-  if (!terms.length) return null;
-  return (
-    <View style={{ paddingHorizontal: 20, paddingTop: SPACING.md }}>
-      <View className="flex-row items-center justify-between" style={{ marginBottom: SPACING.xs }}>
-        <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-          Recent Searches
-        </Text>
-        <TouchableOpacity onPress={onClearAll} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={{ ...TYPOGRAPHY.captionBold, color: colors.primary }}>Clear</Text>
-        </TouchableOpacity>
-      </View>
-      {terms.map((term) => (
-        <TouchableOpacity
-          key={term}
-          className="flex-row items-center"
-          style={{ paddingVertical: 10 }}
-          activeOpacity={0.6}
-          onPress={() => onSelect(term)}
-        >
-          <Clock size={15} color={colors.textSecondary} />
-          <Text style={{ flex: 1, marginLeft: 10, ...TYPOGRAPHY.bodySmall, color: colors.text }} numberOfLines={1}>
-            {term}
-          </Text>
-          <TouchableOpacity onPress={() => onRemove(term)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ padding: 2 }}>
-            <X size={15} color={colors.textSecondary} />
-          </TouchableOpacity>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
-}
 
-export default function TMDbSearchScreen({ navigation }) {
+export default function TMDbSearchScreen({ navigation, route }) {
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -180,37 +143,22 @@ export default function TMDbSearchScreen({ navigation }) {
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
   const blockedGenreIdsRef = useRef([]);
+  const searchBarRef = useRef(null);
 
-  // Slide-down-from-top entrance, and the exact reverse on the way out,
-  // the symmetric other half of HomeScreen's drag-to-search gesture, so
-  // arriving and leaving read as the same motion in opposite directions,
-  // however this screen was actually opened (dragged or just tapped).
-  const slideY = useSharedValue(16);
-  const slideOpacity = useSharedValue(0);
-  const isExitingRef = useRef(false);
-
-  useEffect(() => {
-    slideY.value = withTiming(0, { duration: 200 });
-    slideOpacity.value = withTiming(1, { duration: 220 });
-  }, []);
-
+  // The search bar itself grows out of the Home/Explore search pill (see
+  // components/SearchMorph.js), this screen just has to report its real
+  // bar rect once laid out, claim the morph that opened it, and hand the
+  // reverse (shrink back on the way out) over the same way.
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (isExitingRef.current) return; // already playing the exit, let it through
+      if (!canReturnSearchMorph(route.key)) return; // not a morph open, let it close normally
       e.preventDefault();
-      isExitingRef.current = true;
-      slideOpacity.value = withTiming(0, { duration: 160 });
-      slideY.value = withTiming(16, { duration: 160 }, (finished) => {
-        if (finished) runOnJS(navigation.dispatch)(e.data.action);
-      });
+      const action = e.data.action;
+      const handled = playSearchReturnMorph(route.key, () => navigation.dispatch(action));
+      if (!handled) navigation.dispatch(action);
     });
-    return unsubscribe;
-  }, [navigation]);
-
-  const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: slideY.value }],
-    opacity: slideOpacity.value,
-  }));
+    return () => { unsubscribe(); forgetSearchMorphReturn(route.key); };
+  }, [navigation, route.key]);
 
   useEffect(() => {
     const uid = auth.currentUser?.uid;
@@ -231,17 +179,29 @@ export default function TMDbSearchScreen({ navigation }) {
       .catch(() => {});
   }, []);
 
+  // Recent searches load from disk, so they can't be ready the instant this
+  // screen mounts. Only claiming the morph once that read settles (whether
+  // it found anything or not) means the overlay never reveals an empty bar
+  // that then pops the recent-searches list in a beat later.
   useEffect(() => {
-    AsyncStorage.getItem(RECENT_SEARCHES_KEY).then((raw) => {
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setRecentSearches(parsed);
-      } catch {
-        // corrupt cache, ignore, starts fresh
-      }
-    });
+    let alive = true;
+    AsyncStorage.getItem(RECENT_SEARCHES_KEY)
+      .then((raw) => {
+        if (!alive) return;
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) setRecentSearches(parsed);
+          } catch {
+            // corrupt cache, ignore, starts fresh
+          }
+        }
+      })
+      .finally(() => { if (alive) notifySearchMorphReady(route.key); });
+    return () => { alive = false; };
   }, []);
+
+  useEffect(() => { cacheRecentSearches(recentSearches); }, [recentSearches]);
 
   const persistRecentSearches = (next) => {
     setRecentSearches(next);
@@ -405,18 +365,22 @@ export default function TMDbSearchScreen({ navigation }) {
   };
 
   return (
-    <ReanimatedAnimated.View style={[{ flex: 1 }, slideStyle]}>
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SearchHeader onBack={() => navigation.goBack()} />
       <View style={{ paddingHorizontal: 20, paddingTop: SPACING.sm, paddingBottom: SPACING.sm }}>
         <View
+          ref={searchBarRef}
+          onLayout={() => {
+            searchBarRef.current?.measureInWindow((x, y, w, h) => reportSearchBarRect({ x, y, w, h }));
+          }}
           className="flex-row items-center gap-2 rounded-full border"
-          style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingHorizontal: 14, paddingVertical: Platform?.OS === 'ios' ? 10 : 6 }}
+          style={{ backgroundColor: colors.surface, borderColor: colors.surface, minHeight: 52, paddingHorizontal: 14, paddingVertical: Platform?.OS === 'ios' ? 10 : 6 }}
         >
           <Search size={17} color={colors.textSecondary} style={{ marginLeft: 2 }} />
           <TextInput
             ref={inputRef}
             style={{ flex: 1, fontSize: 15, color: colors.text, fontFamily: 'Nunito' }}
-            placeholder="Movies, TV shows…"
+            placeholder="Search movies & shows…"
             placeholderTextColor={colors.textSecondary}
             value={query}
             onChangeText={setQuery}
@@ -432,6 +396,7 @@ export default function TMDbSearchScreen({ navigation }) {
               <XCircle size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           ) : null}
+          <Frosted radius={26} depth={6} seed={4} />
         </View>
       </View>
 
@@ -514,6 +479,5 @@ export default function TMDbSearchScreen({ navigation }) {
         />
       )}
     </SafeAreaView>
-    </ReanimatedAnimated.View>
   );
 }

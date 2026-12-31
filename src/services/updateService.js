@@ -1,3 +1,5 @@
+import { collection, getDocs } from 'firebase/firestore';
+import { sendPushNotifications } from './notifications';
 import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking } from 'react-native';
@@ -74,4 +76,22 @@ export async function openApkUrl(url) {
   if (!url) return;
   const supported = await Linking.canOpenURL(url);
   if (supported) await Linking.openURL(url);
+}
+// Pushes "new version" to every saved device, once per version code. Editing
+// the changelog or APK link of an already announced version stays silent.
+// Returns how many devices it was sent to, or null if nothing needed sending.
+export async function announceUpdate({ versionCode, apkUrl }) {
+  const ref = doc(db, 'appConfig', 'update');
+  const current = await getDoc(ref);
+  if (current.data()?.notifiedVersionCode === versionCode) return null;
+
+  const users = await getDocs(collection(db, 'users'));
+  const tokens = [...new Set(users.docs.map((d) => d.data().pushToken).filter(Boolean))];
+  await sendPushNotifications(tokens, {
+    title: 'A new version of Cinewood is available 🎬',
+    body: 'Tap to update.',
+    data: { type: 'update', url: apkUrl },
+  });
+  await setDoc(ref, { notifiedVersionCode: versionCode }, { merge: true });
+  return tokens.length;
 }

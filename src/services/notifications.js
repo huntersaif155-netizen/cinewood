@@ -1,4 +1,5 @@
-import { Platform } from 'react-native';
+import { Platform, Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
@@ -129,6 +130,9 @@ function routeForNotification(data) {
   if (data.type === 'message' && data.chatId) {
     return { screen: 'Chats', params: { screen: 'Chat', params: { chatId: data.chatId } } };
   }
+  if (data.type === 'update') {
+    return { screen: 'Profile', params: { screen: 'AppUpdates', initial: false } };
+  }
   if (data.type === 'wrapped') {
     // Deep-links straight into the Wrapped it announced (the previous
     // month, by construction, see checkAndAnnounceMonthlyWrapped in
@@ -166,6 +170,22 @@ function navigateToNotification(navigationRef, data) {
 // Wires up what happens when the user taps a delivered notification.
 // Call once near the top of the app with a ref to the NavigationContainer.
 // Returns an unsubscribe function.
+// An update push opens the download link itself. The id is remembered so a
+// later ordinary launch never reopens the link.
+async function openUpdateLink(response) {
+  const data = response?.notification?.request?.content?.data;
+  if (data?.type !== 'update' || !/^https?:\/\//i.test(data.url || '')) return false;
+  const id = String(response.notification.request.identifier);
+  try {
+    if ((await AsyncStorage.getItem('openedUpdatePush')) === id) return true;
+    await AsyncStorage.setItem('openedUpdatePush', id);
+    await Linking.openURL(data.url);
+  } catch (err) {
+    console.warn('[notifications] could not open the update link:', err?.message);
+  }
+  return true;
+}
+
 export function attachNotificationResponseHandler(navigationRef) {
   console.log('[notifications] attachNotificationResponseHandler called');
   const handledResponseKeys = new Set();
@@ -240,7 +260,7 @@ export function attachNotificationResponseHandler(navigationRef) {
     console.log('[notifications] live response listener fired', {
       responseId: response?.notification?.request?.identifier,
     });
-    respond(response, 'live-listener');
+    openUpdateLink(response).then((opened) => { if (!opened) respond(response, 'live-listener'); });
     clearNativeLastResponse('live-listener');
   });
   console.log('[notifications] live response listener attached');
@@ -263,6 +283,7 @@ export function attachNotificationResponseHandler(navigationRef) {
       responseId,
       data: response.notification?.request?.content?.data || {},
     });
+    await openUpdateLink(response); // tapped while the app was closed
     console.log('[notifications] historical cold-start response ignored; preserving Home as default');
     await clearNativeLastResponse('ignored-historical-cold-response');
   }).catch((error) => {

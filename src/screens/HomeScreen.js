@@ -17,8 +17,10 @@ import {
 } from '../services/db';
 import { getQuickLevelInfo } from '../services/badges';
 import { getHeroPickForUser } from '../services/recommendations';
+import { SearchMorphSource } from '../components/SearchMorph';
 import { auth } from '../services/firebase';
 import HeroPick from '../components/HeroPick';
+import { useFrostlight, useFestivePalette, FestiveBackdrop, ForegroundSnow, Frosted, IcyTouch, Garland, Flourish } from '../components/Frostlight';
 import { HeroPickSkeleton, HomeProgressCardSkeleton } from '../components/HomeSkeletons';
 import LeaderboardTeaser from '../components/LeaderboardTeaser';
 import DuelsTeaser from '../components/DuelsTeaser';
@@ -65,6 +67,8 @@ export default function HomeScreen({ navigation }) {
   const [presenceByUser, setPresenceByUser] = useState({});
   const [badgeData, setBadgeData] = useState(null);
   const [badgeLoading, setBadgeLoading] = useState(true);
+  const frost = useFrostlight();
+  const festivePalette = useFestivePalette();
   const [heroPick, setHeroPick] = useState(null);
   const [heroPickLoading, setHeroPickLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -242,24 +246,33 @@ export default function HomeScreen({ navigation }) {
   // removed cinematic intro.
   return (
       <View className="flex-1" style={{ backgroundColor: colors.bg }}>
+        {frost ? <FestiveBackdrop /> : null}
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: LAYOUT.gutter, paddingTop: SPACING.base, paddingBottom: SPACING.lg, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: LAYOUT.gutter, paddingTop: frost ? 0 : SPACING.base, paddingBottom: SPACING.lg, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         >
           <Animated.View style={{ opacity: headerAnim, flex: 1 }}>
-            <Animated.View style={{ transform: [{ scale: searchScale }] }}>
-              <TouchableOpacity
-                className="flex-row items-center gap-2.5 rounded-full px-4"
-                style={{ backgroundColor: colors.surface, minHeight: LAYOUT.touch + 4 }}
-                activeOpacity={1}
-                onPressIn={searchPressIn}
-                onPressOut={searchPressOut}
-                onPress={() => { Haptics.selectionAsync(); navigation.navigate('TMDbSearch'); }}
-              >
-                <Search size={18} color={colors.textSecondary} />
-                <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.bodySmall }}>Search movies & shows…</Text>
-              </TouchableOpacity>
-            </Animated.View>
+            {frost ? <Garland inset={LAYOUT.gutter} /> : null}
+            <SearchMorphSource placeholder="Search movies & shows…">
+              {(open) => (
+                <Animated.View style={{ transform: [{ scale: searchScale }] }}>
+                  <IcyTouch radius={999}>
+                  <TouchableOpacity
+                    className="flex-row items-center gap-2.5 rounded-full px-4"
+                    style={{ backgroundColor: colors.surface, minHeight: LAYOUT.touch + 4, borderWidth: 1, borderColor: frost ? festivePalette.gold + '55' : 'transparent' }}
+                    activeOpacity={1}
+                    onPressIn={searchPressIn}
+                    onPressOut={searchPressOut}
+                    onPress={() => { Haptics.selectionAsync(); open(() => navigation.navigate('TMDbSearch')); }}
+                  >
+                    <Search size={18} color={colors.textSecondary} />
+                    <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.bodySmall }}>Search movies & shows…</Text>
+                    <Frosted radius={26} depth={6} seed={4} />
+                  </TouchableOpacity>
+                  </IcyTouch>
+                </Animated.View>
+              )}
+            </SearchMorphSource>
 
             {/* Buttercup's daily pick, the one thing on Home that isn't a
                 shelf, same as it always was, now sitting above the
@@ -271,17 +284,20 @@ export default function HomeScreen({ navigation }) {
               {heroPickLoading ? (
                 <HeroPickSkeleton />
               ) : heroPick?.item ? (
-                <HeroPick pick={heroPick} onSelect={goToHeroPick} />
+                <IcyTouch radius={28}><HeroPick pick={heroPick} onSelect={goToHeroPick} festive={frost} /></IcyTouch>
               ) : null}
             </View>
 
-            <Section title="Your circle" grouped style={{ paddingHorizontal: 0, marginTop: SPACING.lg }}>
+            {frost ? <Flourish style={{ marginTop: SPACING.lg }} /> : null}
+
+            <Section title="Your circle" grouped style={{ paddingHorizontal: 0, marginTop: frost ? SPACING.base : SPACING.lg }}>
               <LeaderboardTeaser onPress={() => navigation.navigate('Leaderboard')} />
               <DuelsTeaser onPress={() => navigation.navigate('Arena')} />
             </Section>
 
             <View style={{ marginTop: SPACING.md }}>
               {friends.length > 0 ? (
+                <View>
                 <FriendsPresenceList
                   friends={friends}
                   presenceByUser={presenceByUser}
@@ -290,6 +306,8 @@ export default function HomeScreen({ navigation }) {
                   title="Friends"
                   limit={3}
                 />
+                <Frosted seed={11} />
+                </View>
               ) : (
                 <Section grouped style={{ paddingHorizontal: 0, marginTop: 0 }}>
                   <ListRow
@@ -307,12 +325,15 @@ export default function HomeScreen({ navigation }) {
               {badgeLoading ? (
                 <HomeProgressCardSkeleton />
               ) : (
+                <View>
                 <HomeProgressCard
                   levelInfo={badgeData?.levelInfo}
                   unlockedCount={badgeData?.unlockedCount}
                   totalCount={badgeData?.totalCount}
                   onPress={() => navigation.navigate('Badges')}
                 />
+                <Frosted seed={17} />
+                </View>
               )}
             </View>
 
@@ -328,6 +349,7 @@ export default function HomeScreen({ navigation }) {
 
           </Animated.View>
         </ScrollView>
+        {frost ? <ForegroundSnow /> : null}
 
         <FriendsDropdown
           visible={friendsDropdownVisible}

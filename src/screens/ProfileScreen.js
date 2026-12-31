@@ -1,9 +1,7 @@
 import { tabSwipeGuardProps } from '../services/tabSwipeLock';
 import React, { useState, useCallback, useLayoutEffect, useEffect, useRef, useMemo } from 'react';
-import {
-  View, Text, ScrollView, FlatList, Pressable, TouchableOpacity,
-  Image, Alert, Dimensions, StyleSheet, ActivityIndicator, AppState, RefreshControl,
-} from 'react-native';
+import { View, Text, ScrollView, FlatList, Pressable, TouchableOpacity, Alert, Dimensions, StyleSheet, ActivityIndicator, AppState, RefreshControl } from 'react-native';
+import { Image } from 'expo-image';
 import { MotiView } from 'moti';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +19,7 @@ import { getRuntimeMinutes } from '../services/tmdb';
 import { useThemeColors } from '../theme/palette';
 import { shadow, TYPOGRAPHY, SPACING, RADIUS } from '../theme/tokens';
 import RatingBadge from '../components/RatingBadge';
+import { ProfileHero, TasteStory } from '../components/ProfileIdentity';
 import RatingHistogram from '../components/RatingHistogram';
 import BadgeShelf from '../components/BadgeShelf';
 import BadgeToast from '../components/BadgeToast';
@@ -64,7 +63,6 @@ export default function ProfileScreen({ navigation }) {
   const [user, setUser] = useState(auth.currentUser);
   const [friendCount, setFriendCount] = useState(0);
   const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState([]);
-  const [upgradedBadges, setUpgradedBadges] = useState([]);
   const [badgeCount, setBadgeCount] = useState(null);
   const [watchlist, setWatchlist] = useState([]);
   // Each of these tracks whether its OWN section has real data yet, so the
@@ -226,10 +224,9 @@ export default function ProfileScreen({ navigation }) {
       if (!user) return;
       let cancelled = false;
       checkAndAwardBadges(user.uid, { includeHarshCritic: true })
-        .then(({ newlyUnlocked, upgraded }) => {
+        .then(({ newlyUnlocked }) => {
           if (cancelled) return;
           if (newlyUnlocked.length) setNewlyUnlockedBadges(newlyUnlocked);
-          if (upgraded?.length) setUpgradedBadges(upgraded);
         })
         .catch(() => {});
       return () => { cancelled = true; };
@@ -510,103 +507,27 @@ export default function ProfileScreen({ navigation }) {
           <RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.primary} colors={[colors.primary]} />
         }
       >
-        <View style={{ height: BACKDROP_HEIGHT, width: '100%' }}>
-          {backdropPosters.length > 0 ? (
-            <View className="flex-1 flex-row">
-              {[0, 1, 2].map((i) => (
-                <Image
-                  key={i}
-                  source={backdropPosters[i] ? { uri: backdropPosters[i] } : undefined}
-                  className="flex-1 h-full"
-                  style={!backdropPosters[i] ? { backgroundColor: colors.surface } : undefined}
-                  blurRadius={2}
-                />
-              ))}
-            </View>
-          ) : (
-            <View className="flex-1" style={{ backgroundColor: colors.surface }} />
-          )}
-          <LinearGradient
-            colors={['transparent', `${colors.bg}8C`, colors.bg]}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        {ratingsLoaded && profileLoaded ? (
+          <ProfileHero
+            name={user?.displayName || 'You'}
+            username={username}
+            bio={bio}
+            photoURL={user?.photoURL}
+            posters={backdropPosters}
+            stats={[
+              { label: 'rated', value: myRatings.length },
+              { label: 'hours', value: totalHours, formatValue: formatHours },
+              { label: 'following', value: followedCount, onPress: () => navigation.navigate('FollowedPeople') },
+              { label: 'friends', value: friendCount, onPress: () => navigation.navigate('Home', { screen: 'Friends' }) },
+            ]}
           />
-        </View>
-
-        <View style={{ paddingHorizontal: 20, marginTop: -(AVATAR_SIZE / 2) }}>
-          <View
-            style={{
-              flexDirection: 'row', alignItems: 'center', paddingBottom: 10,
-            }}
-          >
-            <View style={[{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 }, null]}>
-              {user?.photoURL ? (
-                <Image
-                  source={{ uri: user.photoURL }}
-                  style={{ width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, borderWidth: 3, borderColor: colors.bg }}
-                />
-              ) : (
-                <View
-                  className="items-center justify-center"
-                  style={{
-                    width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2,
-                    backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.bg,
-                  }}
-                >
-                  <Text style={{ color: '#fff', fontSize: 34, fontFamily: 'Fredoka-SemiBold' }}>
-                    {(user?.displayName || user?.email || '?')[0].toUpperCase()}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Instagram-style stat row, number stacked over label,
-                grounded by the thin baseline below rather than a filled
-                card, evenly spaced beside the avatar rather than in a
-                boxed strip underneath it. Badges intentionally isn't one
-                of these, it already gets its own full screen (tap
-                through from Settings/etc), so it doesn't need to compete
-                for room in an already-tight 4-column row. */}
-            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', marginLeft: 10, marginTop: AVATAR_SIZE * 0.28 }}>
-              {ratingsLoaded ? (
-                <StatNumber value={totalHours} formatValue={formatHours} label="hours watched" labelSize={10} />
-              ) : <StatSkeleton />}
-              {ratingsLoaded ? (
-                <StatNumber value={myRatings.length} label="titles rated" labelSize={10} />
-              ) : <StatSkeleton />}
-              {followedCountLoaded ? (
-                <StatNumber
-                  value={followedCount}
-                  label="following"
-                  labelSize={10}
-                  onPress={() => navigation.navigate('FollowedPeople')}
-                />
-              ) : <StatSkeleton />}
-              {friendsLoaded ? (
-                <StatNumber
-                  value={friendCount}
-                  label="friends"
-                  labelSize={10}
-                  onPress={() => navigation.navigate('Home', { screen: 'Friends' })}
-                />
-              ) : <StatSkeleton />}
-            </View>
+        ) : (
+          <View style={{ alignItems: 'center', paddingTop: 110, paddingBottom: 30, gap: 12 }}>
+            <SkeletonBlock width={114} height={114} radius={57} />
+            <SkeletonBlock width={160} height={24} radius={8} />
+            <BioSkeleton />
           </View>
-
-          <View style={{ marginTop: 6 }}>
-            <Text style={{ ...TYPOGRAPHY.title, color: colors.text }}>{user?.displayName || 'You'}</Text>
-
-            {profileLoaded ? (
-              !!bio && (
-                <Text
-                  style={{ ...TYPOGRAPHY.bodySmall, color: colors.text, marginTop: 6 }}
-                  numberOfLines={3}
-                >
-                  {bio}
-                </Text>
-              )
-            ) : <BioSkeleton />}
-          </View>
-        </View>
+        )}
 
         <View className="px-5 mt-5">
           {profileLoaded && (
@@ -620,122 +541,12 @@ export default function ProfileScreen({ navigation }) {
           )}
         </View>
 
-        <View className="px-5 mt-2 mb-5">
-          <BadgeShelf
-            userId={user.uid}
-            isSelf
-            navigation={navigation}
-            userName={user?.displayName || 'Someone'}
-            onLoaded={setBadgeCount}
-          />
-        </View>
 
         {/* Wrapped is intentionally no longer opened from Profile, it now
             lives behind the notification bell, a push notification, or a
             Wrapped card shared in a Cinewood chat (see NotificationsScreen,
             notifications.js, and WrappedChatCard). Developer Tools still
             has a preview entry under Settings for testing. */}
-
-        {!ratingsLoaded && (
-          <View className="px-5">
-            <TasteCardSkeleton colors={colors} />
-          </View>
-        )}
-        {ratingsLoaded && (topGenres.length > 0 || funFacts.length > 0) && (
-          <View className="px-5">
-            <MotiView
-              from={{ opacity: 0, translateY: 8 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: 'timing', duration: 300 }}
-              className="rounded-2xl border p-4 mb-5"
-              style={{ backgroundColor: colors.surface, borderColor: colors.surface }}
-            >
-              <Text style={{ ...TYPOGRAPHY.title, color: colors.text, marginBottom: 10 }}>Your Taste</Text>
-              {topGenres.length > 0 && (
-                <View className="flex-row flex-wrap gap-1.5">
-                  {topGenres.map((g) => (
-                    <View
-                      key={g}
-                      className="px-2.5 py-1 rounded-full border"
-                      style={{ backgroundColor: `${colors.primary}1A`, borderColor: colors.border }}
-                    >
-                      <Text style={{ ...TYPOGRAPHY.overline, color: colors.primary }}>{g}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-              {funFacts.length > 0 && (
-                <View className="flex-row flex-wrap gap-1.5 mt-2.5">
-                  {funFacts.map((f, i) => {
-                    const FactIcon = ICON_MAP[f.icon] || Film;
-                    return (
-                      <View
-                        key={i}
-                        className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-full border"
-                        style={{ backgroundColor: colors.bg, borderColor: colors.separator }}
-                      >
-                        <FactIcon size={13} color={colors.tertiary} />
-                        <Text style={{ ...TYPOGRAPHY.overline, color: colors.text }}>{f.text}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </MotiView>
-          </View>
-        )}
-
-        {!ratingsLoaded && (
-          <View className="px-5">
-            <HistogramSkeleton colors={colors} />
-          </View>
-        )}
-        {ratingsLoaded && myRatings.length > 0 && (
-          <View className="px-5">
-            <RatingHistogram items={myRatings} onSelectContent={(c) => goToContent(c.id)} />
-          </View>
-        )}
-
-        {/* My Lists / My Duels, side by side, same row, instead of two
-            full-width stacked banners: same destinations, half the
-            vertical space. */}
-        <View className="px-5 mb-5 flex-row" style={{ gap: SPACING.sm }}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyLists'); }}
-            className="flex-1 rounded-2xl border"
-            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
-          >
-            <View
-              className="items-center justify-center rounded-full"
-              style={{ width: 34, height: 34, backgroundColor: `${colors.primary}1F`, marginBottom: SPACING.sm }}
-            >
-              <ListMusic size={17} color={colors.primary} />
-            </View>
-            <View className="flex-row items-center justify-between">
-              <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>My Lists</Text>
-              <ChevronRight size={16} color={colors.textSecondary} />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyDuels'); }}
-            className="flex-1 rounded-2xl border"
-            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
-          >
-            <View
-              className="items-center justify-center rounded-full"
-              style={{ width: 34, height: 34, backgroundColor: `${colors.lost}1F`, marginBottom: SPACING.sm }}
-            >
-              <Swords size={17} color={colors.lost} />
-            </View>
-            <View className="flex-row items-center justify-between">
-              <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>My Duels</Text>
-              <ChevronRight size={16} color={colors.textSecondary} />
-            </View>
-          </TouchableOpacity>
-        </View>
 
         {!watchlistLoaded && (
           <View className="mb-5 px-5">
@@ -774,6 +585,11 @@ export default function ProfileScreen({ navigation }) {
                   style={{ width: POSTER_WIDTH }}
                   activeOpacity={0.85}
                   onPress={() => goToContent(item.contentId, open)}
+                  onLongPress={() => navigation.navigate('Home', {
+                    screen: 'WatchlistGrid',
+                    params: { userId: user.uid, initialSelectedId: item.contentId },
+                  })}
+                  delayLongPress={320}
                 >
                   {item.thumbnailUrl ? (
                     <Image
@@ -835,6 +651,11 @@ export default function ProfileScreen({ navigation }) {
                   style={{ width: POSTER_WIDTH }}
                   activeOpacity={0.85}
                   onPress={() => goToContent(item.content.id, open)}
+                  onLongPress={() => navigation.navigate('Home', {
+                    screen: 'RatingsGrid',
+                    params: { userId: user.uid, initialSelectedId: item.content.id },
+                  })}
+                  delayLongPress={320}
                 >
                   {item.content.thumbnailUrl ? (
                     <Image
@@ -864,6 +685,75 @@ export default function ProfileScreen({ navigation }) {
             </Text>
           )}
         </View>
+        {/* My Lists / My Duels, side by side, same row, instead of two
+            full-width stacked banners: same destinations, half the
+            vertical space. */}
+        <View className="px-5 mb-5 flex-row" style={{ gap: SPACING.sm }}>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyLists'); }}
+            className="flex-1 rounded-2xl border"
+            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
+          >
+            <View
+              className="items-center justify-center rounded-full"
+              style={{ width: 34, height: 34, backgroundColor: `${colors.primary}1F`, marginBottom: SPACING.sm }}
+            >
+              <ListMusic size={17} color={colors.primary} />
+            </View>
+            <View className="flex-row items-center justify-between">
+              <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>My Lists</Text>
+              <ChevronRight size={16} color={colors.textSecondary} />
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => { Haptics.selectionAsync(); navigation.navigate('MyDuels'); }}
+            className="flex-1 rounded-2xl border"
+            style={{ backgroundColor: colors.surface, borderColor: colors.surface, paddingVertical: 14, paddingHorizontal: SPACING.base }}
+          >
+            <View
+              className="items-center justify-center rounded-full"
+              style={{ width: 34, height: 34, backgroundColor: `${colors.lost}1F`, marginBottom: SPACING.sm }}
+            >
+              <Swords size={17} color={colors.lost} />
+            </View>
+            <View className="flex-row items-center justify-between">
+              <Text style={{ ...TYPOGRAPHY.title, color: colors.text, flexShrink: 1 }} numberOfLines={1}>My Duels</Text>
+              <ChevronRight size={16} color={colors.textSecondary} />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {!ratingsLoaded && (
+          <View className="px-5">
+            <TasteCardSkeleton colors={colors} />
+          </View>
+        )}
+        {ratingsLoaded && <TasteStory ratings={myRatings} onOpen={goToContent} />}
+
+        {!ratingsLoaded && (
+          <View className="px-5">
+            <HistogramSkeleton colors={colors} />
+          </View>
+        )}
+        {ratingsLoaded && myRatings.length > 0 && (
+          <View className="px-5">
+            <RatingHistogram items={myRatings} onSelectContent={(c) => goToContent(c.id)} />
+          </View>
+        )}
+
+        <View className="px-5 mt-2 mb-5">
+          <BadgeShelf
+            userId={user.uid}
+            isSelf
+            navigation={navigation}
+            userName={user?.displayName || 'Someone'}
+            onLoaded={setBadgeCount}
+          />
+        </View>
+
       </ScrollView>
 
       <ShareCardModal
@@ -886,12 +776,6 @@ export default function ProfileScreen({ navigation }) {
         badges={newlyUnlockedBadges}
         onClose={() => setNewlyUnlockedBadges([])}
         variant="unlock"
-      />
-
-      <BadgeToast
-        badges={upgradedBadges}
-        onClose={() => setUpgradedBadges([])}
-        variant="upgrade"
       />
     </View>
   );

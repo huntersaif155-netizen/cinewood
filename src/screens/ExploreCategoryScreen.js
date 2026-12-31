@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View, Text, FlatList, Image, TouchableOpacity, TextInput,
-  StyleSheet, ActivityIndicator, Modal, ScrollView, Alert,
-} from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator, Modal, ScrollView, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import { Film, Star, SlidersHorizontal, X, Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../theme/palette';

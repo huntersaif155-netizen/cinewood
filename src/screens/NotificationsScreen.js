@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, SectionList, TouchableOpacity, RefreshControl, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, SectionList, TouchableOpacity, RefreshControl, Alert, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { Star, PlusCircle, UserPlus, Users, Bell, BellOff, ChevronRight, Sparkles, Send, Heart, Bookmark, ListMusic, Swords, Gavel, Trophy, Scale } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from '@react-navigation/native';
@@ -41,14 +42,14 @@ function groupByDay(activity) {
 // Every notification the app actually writes has type 'rated' or
 // 'added_content' (see logActivity call sites). This only exists as a safety
 // net for any legacy inbox entries written before types/messages were
-// stored — instead of just falling back to a generic bell, make a best
+// stored, instead of just falling back to a generic bell, make a best
 // guess from whatever fields the item does have so it still looks right.
 function resolveType(item) {
   if (item.type === 'rated' || item.type === 'added_content' || item.type === 'friend_request' || item.type === 'friend_accept' || item.type === 'wrapped' || item.type === 'recommendation' || item.type === 'list_like' || item.type === 'list_save' || item.type === 'list_follow' || item.type === 'list_new_item'
-    // Duels/Judges types — written by the cinewood-duels Worker (see its
+    // Duels/Judges types, written by the cinewood-duels Worker (see its
     // routes/candidates.js, duels.js, invitations.js and cron/finalize.js).
     // These previously had no mapping here, so they all fell through to
-    // the generic default below ("Someone did something with..."/Bell) —
+    // the generic default below ("Someone did something with..."/Bell) ,
     // not broken, just unhelpful.
     || item.type === 'duel_candidate' || item.type === 'duel_started' || item.type === 'duel_voting_started'
     || item.type === 'duel_verdict' || item.type === 'judge_invited' || item.type === 'judge_of_the_arena') {
@@ -113,7 +114,7 @@ function activityMessage(item, type) {
     case 'friend_accept':
       return `${name} accepted your friend request`;
     case 'wrapped':
-      return `Your ${item.extra?.label || 'Wrapped'} is here — see what your month looked like on Cinewood.`;
+      return `Your ${item.extra?.label || 'Wrapped'} is here, see what your month looked like on Cinewood.`;
     case 'list_like':
       return `${name} liked "${item.contentName || 'your list'}"`;
     case 'list_save':
@@ -123,12 +124,12 @@ function activityMessage(item, type) {
     case 'list_new_item':
       return `${name} added ${item.extra?.itemName || 'something new'} to "${item.contentName || 'a list you follow'}"`;
     case 'duel_candidate':
-      return `You and ${name} rated ${item.contentName || 'a title'} very differently — start a Duel?`;
+      return `You and ${name} rated ${item.contentName || 'a title'} very differently, start a Duel?`;
     case 'duel_started':
       return `Your Duel with ${name} over ${item.contentName || 'a title'} has begun`;
     case 'duel_voting_started':
       return item.extra?.auto
-        ? `Your Duel over ${item.contentName || 'a title'} closed after a week — now up for a community vote`
+        ? `Your Duel over ${item.contentName || 'a title'} closed after a week, now up for a community vote`
         : `Your Duel over ${item.contentName || 'a title'} is now up for a community vote`;
     case 'duel_verdict':
       return item.extra?.result === 'draw'
@@ -141,7 +142,7 @@ function activityMessage(item, type) {
     case 'judge_invited':
       return `${name} invited you to judge their Duel over ${item.contentName || 'a title'}`;
     case 'judge_of_the_arena':
-      return "You're now a Judge of the Arena — check your badges 🏆";
+      return "You're now a Judge of the Arena, check your badges 🏆";
     default:
       return `${name} did something with ${item.contentName || 'a title'}`;
   }
@@ -158,7 +159,7 @@ export default function NotificationsScreen({ navigation }) {
     const user = auth.currentUser;
     if (!user) return;
     const a = await getActivityFeedForUser(user.uid);
-    // "X added Y to the library" isn't useful to see as a notification —
+    // "X added Y to the library" isn't useful to see as a notification ,
     // drop it here rather than at every write site, so it's gone from the
     // feed even for entries already sitting in Firestore from before.
     setActivity(a.filter((item) => item.type !== 'added_content'));
@@ -170,7 +171,7 @@ export default function NotificationsScreen({ navigation }) {
     load();
   }, [load]);
 
-  // Mark items read on the way OUT, not on load — so the blue dot is still
+  // Mark items read on the way OUT, not on load, so the blue dot is still
   // visible for the visit where the user actually sees it, and only clears
   // for next time. Marking read on load would make it disappear instantly.
   useFocusEffect(
@@ -369,7 +370,7 @@ export default function NotificationsScreen({ navigation }) {
             style={[
               { paddingHorizontal: 20, paddingVertical: 10 },
               // Wrapped gets a subtle tinted background so it visually
-              // stands apart from ordinary friend-activity rows — not
+              // stands apart from ordinary friend-activity rows, not
               // flashy, just enough to say "this one's different."
               isWrapped && { backgroundColor: `${colors.primary}0D` },
             ]}

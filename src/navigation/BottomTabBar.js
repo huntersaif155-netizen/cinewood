@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Film, Compass, MessageCircle, User } from 'lucide-react-native';
+import { Frosted } from '../components/Frostlight';
 import { useThemeColors } from '../theme/palette';
 import { setTabBarHeight } from '../components/CardMorph';
 
@@ -52,6 +53,7 @@ export default function BottomTabBar({ state, descriptors, navigation, badgesByR
       onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}
       style={[styles.bar, { backgroundColor: colors.bg, borderTopColor: colors.separator, paddingBottom: Math.max(insets.bottom, 8) }]}
     >
+      <Frosted radius={0} depth={5} seed={21} />
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const Icon = TAB_ICONS[route.name] || Film;

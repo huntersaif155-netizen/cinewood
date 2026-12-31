@@ -90,6 +90,13 @@ export default function ChatScreen({ navigation, route }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMoreOlder, setHasMoreOlder] = useState(true);
   const [loading, setLoading] = useState(true);
+  // Kept false until the initial scrollToEnd actually lands (see the
+  // listenToRecentMessages effect below), so the FlatList stays hidden
+  // for that one frame instead of flashing the top of the chat before
+  // jumping to the bottom, this is what made chats look like they opened
+  // a bit high and slid down, like WhatsApp this should just open already
+  // at the bottom.
+  const [listReady, setListReady] = useState(false);
   // Per-message "sent" state now comes straight from the message doc
   // itself (see the tick/spinner in renderMessage below: `!item.createdAt`
   // means Firestore hasn't resolved this message's serverTimestamp() yet),
@@ -183,6 +190,22 @@ export default function ChatScreen({ navigation, route }) {
     oldestDocRef.current = null;
     lastLiveNewestIdRef.current = null;
     hasDoneInitialScrollRef.current = false;
+    setListReady(false);
+  }, [chatId]);
+
+  // FlatList fires onStartReached/onScroll once on its own right at mount,
+  // before anything has actually been scrolled, since the list starts at
+  // offset 0, which is trivially "the start" of the content. That used to
+  // kick off a real (if short) loadOlderMessages call on every chat open,
+  // which showed the header's loading spinner for a moment, this pushed
+  // the newest message down, then back up once it finished. canLoadOlderRef
+  // just ignores that opening-mount fire; a few hundred ms later, any
+  // onStartReached is a real one from the person actually scrolling up.
+  const canLoadOlderRef = useRef(false);
+  useEffect(() => {
+    canLoadOlderRef.current = false;
+    const t = setTimeout(() => { canLoadOlderRef.current = true; }, 400);
+    return () => clearTimeout(t);
   }, [chatId]);
 
   useLayoutEffect(() => {
@@ -304,7 +327,13 @@ export default function ChatScreen({ navigation, route }) {
       }
       setLoading(false);
       const newestId = list.length ? list[list.length - 1].id : null;
-      if (newestId && newestId !== lastLiveNewestIdRef.current) {
+      if (!newestId) {
+        // A brand new, empty chat: nothing to scroll to, just show it.
+        if (!hasDoneInitialScrollRef.current) {
+          hasDoneInitialScrollRef.current = true;
+          setListReady(true);
+        }
+      } else if (newestId !== lastLiveNewestIdRef.current) {
         lastLiveNewestIdRef.current = newestId;
         // First time this chat's messages land, jump straight to the
         // bottom with no animation, the chat should already be sitting
@@ -313,7 +342,13 @@ export default function ChatScreen({ navigation, route }) {
         // new incoming/outgoing message) should animate into view.
         const isInitialLoad = !hasDoneInitialScrollRef.current;
         hasDoneInitialScrollRef.current = true;
-        requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: !isInitialLoad }));
+        requestAnimationFrame(() => {
+          listRef.current?.scrollToEnd({ animated: !isInitialLoad });
+          // Kept invisible (see listReady below) until this lands, so
+          // the chat appears already sitting at the bottom instead of
+          // visibly jumping there a frame after you can see it.
+          if (isInitialLoad) setListReady(true);
+        });
       }
     });
     return unsub;
@@ -383,20 +418,25 @@ export default function ChatScreen({ navigation, route }) {
 
   // A title attached from AttachContentScreen comes back as a route param
   // (React Navigation's standard "return a value" trick, since screens don't
-  // have real return values). Consume it once, then clear it.
+  // have real return values). Consume it once, then clear it. The
+  // watchlist's multi-select can hand back an array instead of one card
+  // (attaching several titles at once), so send each in turn.
   useEffect(() => {
     const attached = route.params?.attachedContent;
     if (!attached || !user) return;
     navigation.setParams({ attachedContent: undefined });
+    const cards = Array.isArray(attached) ? attached : [attached];
     (async () => {
       try {
-        await sendContentCardMessage(chatId, {
-          senderId: user.uid,
-          senderName: user.displayName || 'Someone',
-          senderPhotoURL: user.photoURL || null,
-          card: attached,
-          replyTo: replyingTo,
-        });
+        for (const card of cards) {
+          await sendContentCardMessage(chatId, {
+            senderId: user.uid,
+            senderName: user.displayName || 'Someone',
+            senderPhotoURL: user.photoURL || null,
+            card,
+            replyTo: replyingTo,
+          });
+        }
         setReplyingTo(null);
       } catch (err) {
         Alert.alert("Couldn't attach that", err.message);
@@ -466,6 +506,12 @@ export default function ChatScreen({ navigation, route }) {
 
   const handleLoadOlder = useCallback(async () => {
     if (loadingOlder || !hasMoreOlder || !oldestDocRef.current) return;
+    if (!canLoadOlderRef.current) return;
+    // Fewer messages than a full live window means `messages` already IS
+    // the whole chat, there's nothing older to fetch. Skipping the round
+    // trip here (instead of just letting it return empty) is what keeps
+    // a short, newly-started chat from ever showing that header spinner.
+    if (messages.length < PAGE_SIZE) return;
     setLoadingOlder(true);
     try {
       const { messages: older, docs, hasMore } = await loadOlderMessages(chatId, oldestDocRef.current, PAGE_SIZE);
@@ -484,7 +530,7 @@ export default function ChatScreen({ navigation, route }) {
     } finally {
       setLoadingOlder(false);
     }
-  }, [chatId, loadingOlder, hasMoreOlder]);
+  }, [chatId, loadingOlder, hasMoreOlder, messages.length]);
 
   const handleScroll = (e) => {
     if (e.nativeEvent.contentOffset.y < 80) handleLoadOlder();
@@ -947,6 +993,7 @@ export default function ChatScreen({ navigation, route }) {
       ) : (
         <FlatList
           ref={listRef}
+          style={{ opacity: listReady ? 1 : 0 }}
           data={displayMessages}
           keyExtractor={(item) => item.id}
           renderItem={renderMessage}

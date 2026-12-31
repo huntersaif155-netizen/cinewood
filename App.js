@@ -1,4 +1,4 @@
-// Must be the very first import in the app, before anything else — this is
+// Must be the very first import in the app, before anything else, this is
 // what registers the native gesture-handler module that SwipeToReply (and
 // react-navigation's own gestures) depend on.
 import 'react-native-gesture-handler';
@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { enableFreeze } from 'react-native-screens';
 import * as Font from 'expo-font';
 import { GluestackUIProvider } from '@gluestack-ui/themed';
 import { config } from '@gluestack-ui/config';
@@ -19,6 +20,8 @@ import ErrorBoundary from './src/components/ErrorBoundary';
 import OfflineBanner from './src/components/OfflineBanner';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Screens hidden behind the current one stop re-rendering until you return.
+enableFreeze(true);
 initErrorReporting();
 
 

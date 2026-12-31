@@ -26,6 +26,7 @@ import { applyLatestBadgeThresholds } from '../services/badgeConfig';
 import UpdateDialog from '../components/UpdateDialog';
 import WhatsNewModal from '../components/WhatsNewModal';
 import { MorphHost } from '../components/CardMorph';
+import { SearchMorphHost } from '../components/SearchMorph';
 import { QuickActionsHost } from '../components/QuickActions';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import { subscribeTabSwipeLock, isTabSwipeLocked } from '../services/tabSwipeLock';
@@ -187,11 +188,10 @@ function HomeStackNavigator({ onStackStateChange }) {
       <HomeStack.Screen
         name="TMDbSearch"
         component={TMDbSearchScreen}
-        // animation: 'none', the screen handles its own slide-down-from-top
-        // entrance/exit (see TMDbSearchScreen.js), the other half of
-        // HomeScreen's drag-to-search gesture. Leaving native-stack's own
-        // transition on would play both at once.
-        options={{ title: 'Search', animation: 'none' }}
+        // animation: 'none', the search pill morphs into this screen's own
+        // bar instead (see components/SearchMorph.js). Leaving native-stack's
+        // own transition on would play both at once.
+        options={{ headerShown: false, animation: 'none' }}
       />
       <HomeStack.Screen
         name="Franchise"
@@ -246,7 +246,7 @@ function ExploreStackNavigator({ onStackStateChange }) {
       <ExploreStack.Screen name="ExploreHome" component={ExploreScreen} options={{ headerShown: false }} />
       <ExploreStack.Screen name="Cfinder" component={CfinderScreen} options={{ headerShown: false }} />
       <ExploreStack.Screen name="Cinetune" component={CinetuneScreen} options={{ headerShown: false, presentation: 'modal' }} />
-      <ExploreStack.Screen name="TMDbSearch" component={TMDbSearchScreen} options={{ title: 'Search', animation: 'none' }} />
+      <ExploreStack.Screen name="TMDbSearch" component={TMDbSearchScreen} options={{ headerShown: false, animation: 'none' }} />
       <ExploreStack.Screen name="Franchise" component={FranchiseScreen} options={{ title: '' }} />
       <ExploreStack.Screen
         name="ExploreCategory"
@@ -498,7 +498,10 @@ function MainTabs({ hasPendingUpdate }) {
       screenOptions={{
         swipeEnabled: rootStateByTab[activeTab] !== false && !swipeLocked,
         animationEnabled: !instantSwitch,
-        lazy: false, // keep every tab's stack mounted, same as bottom-tabs' default, state/scroll position/listeners persist across switches
+        // Only Home is built at startup. Each other tab is built on its first
+        // visit and then stays mounted, so its state and scroll are kept.
+        lazy: true,
+        lazyPreloadDistance: 0,
       }}
       tabBar={renderTabBar}
     >
@@ -888,6 +891,7 @@ export default function RootNavigator() {
         onDismiss={() => setShowUpdateDialog(false)}
       />
       {user ? <MorphHost /> : null}
+      {user ? <SearchMorphHost /> : null}
       {user ? <QuickActionsHost navigationRef={navigationRef} /> : null}
     </NavigationContainer>
   );

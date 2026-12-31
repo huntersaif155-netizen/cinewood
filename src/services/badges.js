@@ -121,6 +121,9 @@ async function ensureEarnedIdsHydrated(userId) {
   if (c.ready) return c;
   const earnedSnap = await getDocs(collection(db, 'users', userId, 'badges'));
   logOperation('read', 'users/badges', userId);
+  // Just back from the background the SDK can answer from an empty cache.
+  // Trusting that would count every badge as locked and write a wrong level.
+  if (earnedSnap.metadata?.fromCache && earnedSnap.empty) throw new Error('Badges not synced yet');
   earnedSnap.docs.forEach((d) => {
     c.earnedIds.add(d.id);
     const data = d.data() || {};
@@ -1458,6 +1461,8 @@ export async function checkAndAwardBadges(userId, { includeHarshCritic = false }
   // pure no-op check against the snap already in hand), re-fetch only in
   // that rare case so this reflects what backfill just wrote, instead of
   // building on the stale pre-backfill snapshot.
+  // A half-loaded cached doc (no XP fields) must never be used or written back.
+  if (userSnap.metadata?.fromCache && !userSnap.data()?.leaderboardStats) throw new Error('Profile not synced yet');
   const didBackfill = await backfillBadgeStatsIfNeeded(userId, userSnap).catch(() => false);
   if (didBackfill) {
     userSnap = await getDoc(userRef);
@@ -1518,6 +1523,8 @@ export async function getBadgeShelfData(userId) {
   logOperation('read', 'users', userId);
   // One doc, shared, see backfillBadgeStatsIfNeeded's prefetchedSnap note
   // (same re-fetch-only-if-it-actually-wrote reasoning as checkAndAwardBadges above).
+  // A half-loaded cached doc (no XP fields) must never be used or written back.
+  if (userSnap.metadata?.fromCache && !userSnap.data()?.leaderboardStats) throw new Error('Profile not synced yet');
   const didBackfill = await backfillBadgeStatsIfNeeded(userId, userSnap).catch(() => false);
   if (didBackfill) {
     userSnap = await getDoc(userRef);
@@ -1624,6 +1631,8 @@ async function getUserDocFreshest(userId) {
 export async function getQuickLevelInfo(userId) {
   const userSnap = await getUserDocFreshest(userId);
   logOperation('read', 'users', userId);
+  // A cached copy can be partial or stale. Throwing keeps the last shown level.
+  if (userSnap.metadata?.fromCache) throw new Error('Level not synced yet');
   let userData = userSnap.exists() ? userSnap.data() : {};
   userData = await ensureActivityXpMigrated(userId, userData);
   const xp = userData.leaderboardStats?.xp || 0;

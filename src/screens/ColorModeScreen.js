@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Switch } from 'react-native';
+import { useLiteMode, setLiteMode } from '../services/performance';
 import * as Haptics from 'expo-haptics';
 import { Sun, Moon, Smartphone, Check } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
@@ -14,6 +15,7 @@ const THEME_OPTIONS = [
 
 export default function ColorModeScreen() {
   const colors = useThemeColors();
+  const lite = useLiteMode();
   const { mode, setMode } = useTheme();
 
   return (
@@ -61,6 +63,13 @@ export default function ColorModeScreen() {
           </Pressable>
         );
       })}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...TYPOGRAPHY.bodyBold, color: colors.text }}>Performance mode</Text>
+          <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Fewer effects, smoother on slower phones</Text>
+        </View>
+        <Switch value={lite} onValueChange={setLiteMode} trackColor={{ true: colors.primary }} />
+      </View>
     </View>
   );
 }

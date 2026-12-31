@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
+import { Frosted } from '../Frostlight';
 import PressScale from '../PressScale';
 import { useThemeColors } from '../../theme/palette';
 import { TYPOGRAPHY, SPACING, RADIUS, LAYOUT } from '../../theme/tokens';
@@ -27,6 +28,7 @@ export default function Button({ label, onPress, variant = 'primary', disabled, 
       ]}
     >
       <Text style={{ ...TYPOGRAPHY.button, color: textColor }}>{label}</Text>
+      {variant !== 'plain' ? <Frosted radius={22} depth={4} seed={label?.length || 1} /> : null}
     </PressScale>
   );
 }

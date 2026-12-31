@@ -1,18 +1,19 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Image } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
 import { ChevronLeft, ChevronRight, Globe, EyeOff, Users, Lock } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY, SPACING, RADIUS } from '../theme/tokens';
 
 // Same 4 levels as before, now laid out like Meta's own audience picker
-// (Public / Friends / Specific friends / Only me) — a plain settings
+// (Public / Friends / Specific friends / Only me), a plain settings
 // list, one option per row, radio on the right, no extra chrome.
 export const VISIBILITY_OPTIONS = [
   { key: 'everyone', label: 'Everyone', hint: 'Anyone can see this rating', Icon: Globe },
   { key: 'exceptList', label: 'Everyone except', hint: 'Everyone except people you choose', Icon: EyeOff },
   { key: 'onlyList', label: 'No one except', hint: 'Only people you choose', Icon: Users },
-  { key: 'none', label: 'No one', hint: "Only you — won't count toward your watch hours, titles, or badges", Icon: Lock },
+  { key: 'none', label: 'No one', hint: "Only you, won't count toward your watch hours, titles, or badges", Icon: Lock },
 ];
 
 function OptionRow({ opt, selected, onPress, colors }) {
@@ -48,7 +49,7 @@ function OptionRow({ opt, selected, onPress, colors }) {
   );
 }
 
-// Stacked little avatar preview for the "N selected" sub-row — same idea
+// Stacked little avatar preview for the "N selected" sub-row, same idea
 // as a group chat's member preview.
 function AvatarStack({ people, colors }) {
   return (

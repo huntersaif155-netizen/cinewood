@@ -1,9 +1,7 @@
 import { tabSwipeGuardProps } from '../services/tabSwipeLock';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
-import {
-  View, Text, ScrollView, FlatList, TouchableOpacity, StyleSheet,
-  Image, Alert, ActivityIndicator, Dimensions,
-} from 'react-native';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Film, UserPlus, MessageCircle, CloudOff, Lock, ListMusic, Swords, ChevronRight } from 'lucide-react-native';
@@ -26,6 +24,7 @@ import { getPrivacySettings, canView } from '../services/privacy';
 import { useThemeColors } from '../theme/palette';
 import { shadow, TYPOGRAPHY, SPACING } from '../theme/tokens';
 import RatingBadge from '../components/RatingBadge';
+import { ProfileHero, TasteStory } from '../components/ProfileIdentity';
 import RatingHistogram from '../components/RatingHistogram';
 import StatNumber from '../components/StatNumber';
 import CompatibilityCard from '../components/CompatibilityCard';
@@ -34,6 +33,7 @@ import DuelCard from '../components/DuelCard';
 import { getTasteCompatibility } from '../services/compatibility';
 import { StatSkeleton, HistogramSkeleton, PosterRowSkeleton } from '../components/ProfileSkeletons';
 import { SkeletonBlock } from '../components/Skeleton';
+import { peekProfile, rememberProfile } from '../services/profileCache';
 import { MorphSource, goDetail } from '../components/CardMorph';
 import { isFullyRated, countedRuntimeMinutes } from '../services/seasonRatings';
 
@@ -168,6 +168,18 @@ export default function PublicProfileScreen({ navigation, route }) {
   // after a newer one and stomp good data with stale/rejected fallbacks,
   // which is what was making the stat box flicker or momentarily blank.
   const loadIdRef = useRef(0);
+  const [ratingsPending, setRatingsPending] = useState(true);
+
+  // Paint whatever we already know, then refresh it quietly.
+  const applyCached = (cached) => {
+    if (!cached?.profile) return;
+    setProfile(cached.profile);
+    if (cached.ratings) { setRatings(cached.ratings); setRatingsPending(false); }
+    if (cached.watchlist) setWatchlist(cached.watchlist);
+    setFriendCount(cached.friendCount ?? cached.profile.friendCount ?? 0);
+    if (cached.privacy !== undefined) { setTargetPrivacy(cached.privacy); setPrivacyLoaded(true); }
+    if (isSelf || cached.privacy !== undefined) setLoading(false);
+  };
 
   useEffect(() => {
     liveLoadedRef.current = false;
@@ -177,15 +189,12 @@ export default function PublicProfileScreen({ navigation, route }) {
     setPublicLists([]);
     setTargetPrivacy(null);
     setPrivacyLoaded(false);
+    setRatingsPending(true);
+    applyCached(peekProfile(targetId));
     AsyncStorage.getItem(PUBLIC_PROFILE_CACHE_KEY(targetId)).then((raw) => {
       if (!raw || liveLoadedRef.current) return;
       try {
-        const cached = JSON.parse(raw);
-        setProfile(cached.profile || null);
-        setRatings(cached.ratings || []);
-        setFriendCount(cached.friendCount ?? 0);
-        setWatchlist(cached.watchlist || []);
-        setLoading(false); // we have something real to show, skip the spinner
+        applyCached(JSON.parse(raw));
       } catch {
         // corrupt cache, ignore, live fetch below will populate normally
       }
@@ -205,27 +214,52 @@ export default function PublicProfileScreen({ navigation, route }) {
       // respondToFriendRequest/removeFriend, so it's always readable.
       // Fetching independently (instead of Promise.all) means a permission
       // error on one doesn't take the whole profile down with it.
-      const [profileResult, ratingsResult, watchlistResult] = await Promise.allSettled([
-        getUserProfile(targetId),
+      const ratingsRequest = Promise.allSettled([
         getUserRatings(targetId, { viewerId: auth.currentUser?.uid }),
         getWatchlist(targetId),
       ]);
+      const others = !isSelf && currentUser;
+      const [nextProfile, privacy] = await Promise.all([
+        getUserProfile(targetId),
+        others ? getPrivacySettings(targetId).catch((err) => {
+          console.warn('Could not load privacy settings:', err.message);
+          return null;
+        }) : null,
+      ]);
+      if (thisLoad !== loadIdRef.current) return;
+      setProfile(nextProfile);
+      setFriendCount(nextProfile?.friendCount ?? 0);
+      if (others) { setTargetPrivacy(privacy); setPrivacyLoaded(true); }
+      rememberProfile(targetId, { profile: nextProfile, ...(others ? { privacy } : {}) });
+      setLoading(false); // the header is ready, ratings stream in below
 
-      if (profileResult.status === 'rejected') throw profileResult.reason;
-      const nextProfile = profileResult.value;
+      if (others) {
+        getFriendshipStatus(currentUser.uid, targetId)
+          .then(async (status) => {
+            if (thisLoad !== loadIdRef.current) return;
+            setFriendStatus(status);
+            if (status !== 'incoming') return;
+            const incoming = await getIncomingFriendRequests(currentUser.uid);
+            if (thisLoad === loadIdRef.current) setIncomingRequest(incoming.find((r) => r.fromUid === targetId) || null);
+          })
+          .catch((err) => console.warn('Could not load friendship status:', err.message));
+      }
+
+      const [ratingsResult, watchlistResult] = await ratingsRequest;
       const nextRatings = ratingsResult.status === 'fulfilled' ? ratingsResult.value : [];
       const nextFriendCount = nextProfile?.friendCount ?? 0;
       const nextWatchlist = watchlistResult.status === 'fulfilled' ? watchlistResult.value : [];
-
-      // An older, slower load() can resolve after a newer one, if so, its
-      // results are stale, so don't let it clobber what's already on screen.
       if (thisLoad !== loadIdRef.current) return;
 
       liveLoadedRef.current = true;
-      setProfile(nextProfile);
-      setRatings(nextRatings);
-      setFriendCount(nextFriendCount);
-      setWatchlist(nextWatchlist);
+      if (ratingsResult.status === 'fulfilled') setRatings(nextRatings);
+      if (watchlistResult.status === 'fulfilled') setWatchlist(nextWatchlist);
+      setRatingsPending(false);
+      rememberProfile(targetId, {
+        friendCount: nextFriendCount,
+        ...(ratingsResult.status === 'fulfilled' ? { ratings: nextRatings } : {}),
+        ...(watchlistResult.status === 'fulfilled' ? { watchlist: nextWatchlist } : {}),
+      });
       if (ratingsResult.status === 'rejected') {
         console.warn('Could not read ratings for', targetId, ratingsResult.reason?.message);
       }
@@ -265,44 +299,7 @@ export default function PublicProfileScreen({ navigation, route }) {
         ).catch(() => {});
       }).catch(() => {});
 
-      if (!isSelf && currentUser) {
-        // Non-fatal: a hiccup on the friendship lookup shouldn't take down
-        // a profile that otherwise loaded fine, default to 'none'.
-        let status = 'none';
-        try {
-          status = await getFriendshipStatus(currentUser.uid, targetId);
-        } catch (err) {
-          console.warn('Could not load friendship status:', err.message);
-        }
-        if (thisLoad !== loadIdRef.current) return;
-        setFriendStatus(status);
-        if (status === 'incoming') {
-          try {
-            const incoming = await getIncomingFriendRequests(currentUser.uid);
-            if (thisLoad !== loadIdRef.current) return;
-            setIncomingRequest(incoming.find((r) => r.fromUid === targetId) || null);
-          } catch (err) {
-            console.warn('Could not load incoming request:', err.message);
-          }
-        }
-
-        // Privacy rules are the target's own choice, not ours, fetched
-        // separately so a slow/failed read never blocks the rest of the
-        // profile (defaults to "everyone" if it can't load, matching the
-        // pre-privacy behavior rather than locking someone out by accident).
-        getPrivacySettings(targetId)
-          .then((p) => { if (thisLoad === loadIdRef.current) { setTargetPrivacy(p); setPrivacyLoaded(true); } })
-          .catch((err) => {
-            console.warn('Could not load privacy settings:', err.message);
-            if (thisLoad === loadIdRef.current) setPrivacyLoaded(true);
-          });
-
-        // Taste compatibility is its own fetch (separate collections/reads)
-        // so a slow or failed comparison never blocks the rest of the
-        // profile from rendering. { full: false } keeps this to the compact
-        // card's needs only (no whole-catalog scan for recommendations),
-        // and passing nextRatings skips re-querying targetId's ratings,
-        // they were already fetched above for the ratings preview strip.
+      if (others) {
         setCompatibilityLoading(true);
         getTasteCompatibility(currentUser.uid, targetId, { full: false, ratingsB: nextRatings })
           .then((result) => { if (thisLoad === loadIdRef.current) setCompatibility(result); })
@@ -495,49 +492,22 @@ export default function PublicProfileScreen({ navigation, route }) {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <View style={styles.backdropWrap}>
-          {backdropPosters.length > 0 ? (
-            <View style={styles.backdropRow}>
-              {[0, 1, 2].map((i) => (
-                <Image
-                  key={i}
-                  source={backdropPosters[i] ? { uri: backdropPosters[i] } : undefined}
-                  style={[styles.backdropPoster, !backdropPosters[i] && { backgroundColor: colors.surface }]}
-                  blurRadius={2}
-                />
-              ))}
-            </View>
-          ) : (
-            <View style={[styles.backdropRow, { backgroundColor: colors.surface }]} />
-          )}
-          <LinearGradient
-            colors={['transparent', 'rgba(8,15,26,0.55)', colors.bg]}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-
-        <View style={styles.header}>
-          <View style={[styles.avatarWrap, null]}>
-            {profile?.photoURL ? (
-              <Image source={{ uri: profile.photoURL }} style={[styles.avatarImage, { borderColor: colors.bg }]} />
-            ) : (
-              <View style={[styles.avatar, { backgroundColor: `${colors.primary}33`, borderColor: colors.bg }]}>
-                <Text style={[styles.avatarText, { color: colors.text }]}>{(displayName || '?')[0].toUpperCase()}</Text>
-              </View>
-            )}
-          </View>
-          <Text style={{ ...TYPOGRAPHY.heading, color: colors.text }}>{displayName}</Text>
-
-          <View style={[styles.heroRow, { backgroundColor: colors.surface, borderColor: colors.surface }, null]}>
-            {canSeeHoursWatched && <StatNumber value={totalHours} label="hours watched" />}
-            {canSeeHoursWatched && canSeeRatings && <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />}
-            {canSeeRatings && <StatNumber value={ratings.length} label="titles rated" />}
-            {canSeeRatings && canSeeFriendsCount && <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />}
-            {canSeeFriendsCount && <StatNumber value={friendCount} label="friends" />}
-            {!canSeeHoursWatched && !canSeeRatings && !canSeeFriendsCount && (
-              <PrivacyHiddenNote text="Stats are private" colors={colors} style={{ marginTop: 0 }} />
-            )}
-          </View>
+        <ProfileHero
+          name={displayName}
+          username={profile?.username}
+          bio={profile?.bio}
+          photoURL={profile?.photoURL}
+          posters={canSeeRatings ? backdropPosters : []}
+          stats={[
+            canSeeRatings && !ratingsPending && { label: 'rated', value: ratings.length },
+            canSeeHoursWatched && !ratingsPending && { label: 'hours', value: totalHours },
+            canSeeFriendsCount && { label: 'friends', value: friendCount },
+          ].filter(Boolean)}
+        />
+        <View style={{ alignItems: 'center' }}>
+        {!canSeeHoursWatched && !canSeeRatings && !canSeeFriendsCount && (
+          <PrivacyHiddenNote text="Stats are private" colors={colors} style={{ marginTop: 0 }} />
+        )}
 
           {isSelf ? (
             <View style={styles.actionsRow}>
@@ -614,34 +584,12 @@ export default function PublicProfileScreen({ navigation, route }) {
           </View>
         )}
 
-        <View style={{ paddingHorizontal: 24, marginBottom: 4 }}>
-          {canSeeBadges ? (
-            <BadgeShelf userId={targetId} isSelf={isSelf} navigation={navigation} userName={displayName} />
-          ) : (
-            <PrivacyHiddenNote text="This person's badges are private." colors={colors} />
-          )}
-        </View>
-
-        {topGenres.length > 0 && canSeeTaste && (
-          <View style={{ paddingHorizontal: 24 }}>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>{isSelf ? 'Your Taste' : `${displayName}'s Taste`}</Text>
-              <View style={styles.genreChipsRow}>
-                {topGenres.map((g) => (
-                  <View key={g} style={[styles.genreChip, { backgroundColor: `${colors.primary}1F`, borderColor: colors.border }]}>
-                    <Text style={[styles.genreChipText, { color: colors.primary }]}>{g}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
+        {canSeeTaste && canSeeRatings && !ratingsPending && (
+          <View style={{ marginTop: 16 }}>
+            <TasteStory ratings={ratings} onOpen={goToContent} title={`${displayName}'s taste`} />
           </View>
         )}
 
-        {ratings.length > 0 && canSeeRatingDistribution && (
-          <View style={{ paddingHorizontal: 24 }}>
-            <RatingHistogram items={ratings} onSelectContent={(c) => goToContent(c.id)} />
-          </View>
-        )}
 
         {/* Public Duels & Lists, only ever shows what the Worker/Firestore
             rules already consider public (see the load() comment above),
@@ -806,6 +754,20 @@ export default function PublicProfileScreen({ navigation, route }) {
             </Text>
           )}
         </View>
+        {ratings.length > 0 && canSeeRatingDistribution && (
+          <View style={{ paddingHorizontal: 24 }}>
+            <RatingHistogram items={ratings} onSelectContent={(c) => goToContent(c.id)} />
+          </View>
+        )}
+
+        <View style={{ paddingHorizontal: 24, marginBottom: 4 }}>
+          {canSeeBadges ? (
+            <BadgeShelf userId={targetId} isSelf={isSelf} navigation={navigation} userName={displayName} />
+          ) : (
+            <PrivacyHiddenNote text="This person's badges are private." colors={colors} />
+          )}
+        </View>
+
       </ScrollView>
     </View>
   );

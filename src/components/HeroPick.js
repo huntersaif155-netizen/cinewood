@@ -7,6 +7,7 @@ import { useThemeColors } from '../theme/palette';
 import { SPACING, RADIUS, DURATION, EASE, shadow, PRESS_SCALE, TYPOGRAPHY } from '../theme/tokens';
 import RatingBadge from './RatingBadge';
 import Buttercup from './Buttercup';
+import { useFestivePalette, Frosted } from './Frostlight';
 import { MorphSource } from './CardMorph';
 
 const HERO_HEIGHT = 240;
@@ -38,7 +39,33 @@ function reasonLine(reason) {
  * item: the whole point is that it's the one thing on the screen that
  * isn't a shelf.
  */
-export default function HeroPick({ pick, onSelect }) {
+// The holiday edition: a premiere-programme frame, Buttercup as the host in a
+// gold-ringed medallion, and the title set low on a deep evergreen fade.
+// `live` is false inside the card morph, where a second bob would restart.
+function FestiveFace({ item, reason, live }) {
+  const p = useFestivePalette();
+  const gold = '#E3C58A';
+  return (
+    <>
+      <LinearGradient colors={['rgba(12,38,31,0.55)', 'rgba(12,30,26,0.35)', 'rgba(20,10,14,0.94)']} locations={[0, 0.35, 0.92]} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={styles.frame} />
+      <Frosted radius={RADIUS.xl} depth={9} seed={8} rest={live} />
+      <View style={styles.host}>
+        <View style={[styles.medallion, { backgroundColor: p.burgundy + 'CC', borderColor: gold }]}>
+          <Buttercup size={38} pose="happy" animated={live} />
+        </View>
+        <Text style={[styles.hostText, { color: gold }]} numberOfLines={1}>Buttercup's holiday pick</Text>
+        {item.tmdbRating != null && <RatingBadge rating={item.tmdbRating} size="sm" />}
+      </View>
+      <View style={styles.festiveText}>
+        <Text style={styles.title} numberOfLines={2}>{item.name}</Text>
+        <Text style={styles.reason} numberOfLines={2}>{reasonLine(reason)}</Text>
+      </View>
+    </>
+  );
+}
+
+export default function HeroPick({ pick, onSelect, festive }) {
   const colors = useThemeColors();
   const scale = useRef(new Animated.Value(1)).current;
   const entrance = useRef(new Animated.Value(0)).current;
@@ -69,10 +96,12 @@ export default function HeroPick({ pick, onSelect }) {
       ) : (
         <LinearGradient colors={[colors.primary, colors.secondary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       )}
-      <LinearGradient colors={['transparent', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.88)']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      {!backdrop && poster && (
+      {!backdrop && poster && !festive && (
         <Image source={{ uri: poster }} style={styles.fallbackPoster} contentFit="cover" cachePolicy="memory-disk" transition={0} />
       )}
+      {festive ? <FestiveFace item={item} reason={reason} /> : (
+      <>
+      <LinearGradient colors={['transparent', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.88)']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.buttercupWrap}>
         <Buttercup size={56} pose="pointing" />
       </View>
@@ -84,6 +113,8 @@ export default function HeroPick({ pick, onSelect }) {
         <Text style={styles.title} numberOfLines={2}>{item.name}</Text>
         <Text style={styles.reason} numberOfLines={2}>{reasonLine(reason)}</Text>
       </View>
+      </>
+      )}
     </>
   );
 
@@ -125,13 +156,7 @@ export default function HeroPick({ pick, onSelect }) {
           />
         )}
 
-        <LinearGradient
-          colors={['transparent', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.88)']}
-          locations={[0, 0.5, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-
-        {!backdrop && poster && (
+        {!backdrop && poster && !festive && (
           <Image
             source={{ uri: poster }}
             style={styles.fallbackPoster}
@@ -140,6 +165,14 @@ export default function HeroPick({ pick, onSelect }) {
             cachePolicy="memory-disk"
           />
         )}
+
+        {festive ? <FestiveFace item={item} reason={reason} live /> : (
+        <>
+        <LinearGradient
+          colors={['transparent', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.88)']}
+          locations={[0, 0.5, 1]}
+          style={StyleSheet.absoluteFill}
+        />
 
         <View style={styles.buttercupWrap}>
           <Buttercup size={56} pose="pointing" animated />
@@ -153,6 +186,8 @@ export default function HeroPick({ pick, onSelect }) {
           <Text style={styles.title} numberOfLines={2}>{item.name}</Text>
           <Text style={styles.reason} numberOfLines={2}>{reasonLine(reason)}</Text>
         </View>
+        </>
+        )}
       </TouchableOpacity>
       )}
       </MorphSource>
@@ -161,6 +196,11 @@ export default function HeroPick({ pick, onSelect }) {
 }
 
 const styles = StyleSheet.create({
+  frame: { position: 'absolute', top: 7, left: 7, right: 7, bottom: 7, borderRadius: RADIUS.xl - 7, borderWidth: 1, borderColor: 'rgba(227,197,138,0.5)' },
+  host: { position: 'absolute', top: 18, left: 18, right: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  medallion: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  hostText: { flex: 1, fontFamily: 'Fredoka-SemiBold', fontSize: 14 },
+  festiveText: { position: 'absolute', left: 20, right: 20, bottom: 18 },
   card: {
     height: HERO_HEIGHT,
     overflow: 'hidden',

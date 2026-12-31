@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, BackHandler, Pressable, Animated as RNAnimated } from 'react-native';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withSpring, withTiming, withDelay, runOnJS, Extrapolation, interpolate,
+  useSharedValue, useAnimatedStyle, withSpring, withTiming, withDelay, Easing, runOnJS, Extrapolation, interpolate,
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
@@ -172,7 +172,7 @@ export function QuickActionsHost({ navigationRef }) {
       try {
         let content = null;
         if (item.contentId) content = await getContentById(item.contentId);
-        else if (item.tmdbId != null) content = await getContentByTmdbId(item.tmdbId);
+        else if (item.tmdbId != null) content = await getContentByTmdbId(item.tmdbId, item.mediaType);
         if (!content || cancelled) return;
         const [watch, keys] = await Promise.all([
           isInWatchlist(uid, content.id).catch(() => false),
@@ -198,7 +198,7 @@ export function QuickActionsHost({ navigationRef }) {
   const close = useCallback((after) => {
     pendingAction.current = after || null;
     q.value = withTiming(0, { duration: 120 });
-    p.value = withTiming(0, { duration: 210 }, (finished) => {
+    p.value = withTiming(0, { duration: 240, easing: Easing.out(Easing.cubic) }, (finished) => {
       if (finished) runOnJS(finishClose)();
     });
   }, [p, q, finishClose]);
@@ -493,13 +493,18 @@ export function QuickActionsHost({ navigationRef }) {
   const posterStyle = useAnimatedStyle(() => {
     if (!layout || !rect) return {};
     const t = p.value;
+    // Transforms only: animating width and height re-ran layout every frame,
+    // which left the poster large and then snapping back on close.
+    const scale = lerp(rect.w / layout.w, 1, t);
     return {
-      left: lerp(rect.x, layout.x, t),
-      top: lerp(rect.y, layout.y, t),
-      width: lerp(rect.w, layout.w, t),
-      height: lerp(rect.h, layout.h, t),
-      borderRadius: lerp(radius, 14, Math.min(t, 1)),
+      opacity: ramp(t, 0, 0.12),
+      borderRadius: lerp(radius, 14, Math.min(t, 1)) / scale,
       shadowOpacity: lerp(0, 0.45, Math.min(t, 1)),
+      transform: [
+        { translateX: lerp(rect.x + rect.w / 2 - (layout.x + layout.w / 2), 0, t) },
+        { translateY: lerp(rect.y + rect.h / 2 - (layout.y + layout.h / 2), 0, t) },
+        { scale },
+      ],
     };
   });
   const menuStyle = useAnimatedStyle(() => ({
@@ -529,7 +534,7 @@ export function QuickActionsHost({ navigationRef }) {
           </Animated.View>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => close()} accessibilityLabel="Close menu" />
 
-          <Animated.View pointerEvents="none" style={[styles.poster, posterStyle]}>
+          <Animated.View pointerEvents="none" style={[styles.poster, { left: layout.x, top: layout.y, width: layout.w, height: layout.h }, posterStyle]}>
             {session.item.posterUrl ? (
               <Image
                 source={{ uri: session.item.posterUrl }}

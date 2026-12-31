@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View, Text, TextInput, FlatList, Image, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Alert, SafeAreaView, Platform,
-} from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, SafeAreaView, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import { Film, Send, Search, CloudDownload } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useThemeColors } from '../theme/palette';

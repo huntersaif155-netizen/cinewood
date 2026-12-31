@@ -1,15 +1,24 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import Reanimated, { FadeIn } from 'react-native-reanimated';
+import PosterGridSkeleton from '../components/PosterGridSkeleton';
+import React, { useEffect, useMemo, useState, useLayoutEffect } from 'react';
+import { View, Text, FlatList, TouchableOpacity, Dimensions, ActivityIndicator, Alert, Share } from 'react-native';
 import { Image } from 'expo-image';
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
 import { MorphSource, goDetail } from '../components/CardMorph';
-import { Film, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react-native';
+import {
+  Film, SlidersHorizontal, ChevronDown, ChevronUp, MoreVertical,
+  CheckCircle2, Circle, MessageCircle, Link2, Trash2,
+} from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
-import { TYPOGRAPHY } from '../theme/tokens';
+import { TYPOGRAPHY, RADIUS, SPACING, shadow } from '../theme/tokens';
 import { auth } from '../services/firebase';
-import { getWatchlist, getAllContent } from '../services/db';
+import { getWatchlist, getAllContent, removeFromWatchlist } from '../services/db';
+import { buildContentLink } from '../services/deepLinking';
 import Buttercup from '../components/Buttercup';
 import LibrarySearchBar from '../components/LibrarySearchBar';
 import { FilterChipRow, FilterGroup } from '../components/FilterChipRow';
+import AttachToChatModal from './ContentDetailScreen/AttachToChatModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GRID_GAP = 10;
@@ -37,6 +46,13 @@ function addedAtMs(item) {
 
 // Full-screen "See all" destination for a profile's watchlist, shared by
 // both your own Profile tab and anyone else's PublicProfile.
+//
+// Selection mode (own watchlist only): long-press a poster to start
+// selecting, tap more to add, then use the top-right menu to send the
+// picks to a friend, share them as a link, or clear them out of the
+// watchlist in one go. A back arrow top-left backs out without changing
+// anything. route.params.initialSelectedId lets the ProfileScreen preview
+// row hand off a long-press straight into selection mode here.
 export default function WatchlistGridScreen({ navigation, route }) {
   const colors = useThemeColors();
   const targetId = route?.params?.userId || auth.currentUser?.uid;
@@ -57,6 +73,12 @@ export default function WatchlistGridScreen({ navigation, route }) {
   const [mediaType, setMediaType] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
 
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [attachVisible, setAttachVisible] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
   useEffect(() => {
     Promise.all([getWatchlist(targetId), getAllContent()]).then(([w, all]) => {
       setItems(w);
@@ -65,9 +87,116 @@ export default function WatchlistGridScreen({ navigation, route }) {
     });
   }, [targetId]);
 
+  // Handoff from the ProfileScreen preview row's long-press.
   useEffect(() => {
-    navigation.setOptions({ title: isSelf ? 'Your watchlist' : `${userName || 'Their'} watchlist` });
-  }, [navigation, isSelf, userName]);
+    const initialId = route?.params?.initialSelectedId;
+    if (!initialId || !isSelf) return;
+    navigation.setParams({ initialSelectedId: undefined });
+    setSelectMode(true);
+    setSelectedIds(new Set([initialId]));
+  }, [route?.params?.initialSelectedId, isSelf]);
+
+  const exitSelectMode = () => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelect = (contentId) => {
+    Haptics.selectionAsync();
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(contentId)) next.delete(contentId); else next.add(contentId);
+      return next;
+    });
+  };
+
+  const startSelecting = (contentId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectMode(true);
+    setSelectedIds(new Set([contentId]));
+  };
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.has(item.contentId)),
+    [items, selectedIds]
+  );
+
+  const handleShareLink = () => {
+    setMenuVisible(false);
+    if (selectedItems.length === 0) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const lines = selectedItems.map((item) => `${item.contentName}: ${buildContentLink(item.contentId)}`);
+    const message = selectedItems.length === 1 ? lines[0] : `Check these out on Cinewood:\n${lines.join('\n')}`;
+    Share.share({ message }).catch(() => {});
+  };
+
+  const handleSendToChat = () => {
+    setMenuVisible(false);
+    if (selectedItems.length === 0) return;
+    setAttachVisible(true);
+  };
+
+  const handleRemove = () => {
+    setMenuVisible(false);
+    if (selectedItems.length === 0) return;
+    const count = selectedItems.length;
+    Alert.alert(
+      count === 1 ? 'Remove this title?' : `Remove ${count} titles?`,
+      "They'll come off your watchlist. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            setRemoving(true);
+            const ids = Array.from(selectedIds);
+            try {
+              await Promise.all(ids.map((id) => removeFromWatchlist(targetId, id)));
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              setItems((prev) => prev.filter((item) => !selectedIds.has(item.contentId)));
+              exitSelectMode();
+            } catch (err) {
+              Alert.alert("Couldn't remove those", err.message);
+            } finally {
+              setRemoving(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  useLayoutEffect(() => {
+    if (selectMode) {
+      // No custom headerLeft here, the default back button already shown
+      // on this screen (see the "two arrows" fix note below) covers "I
+      // changed my mind" well enough on its own, one tap and selection is
+      // gone either way.
+      navigation.setOptions({
+        headerTitle: () => (
+          <Text style={{ ...TYPOGRAPHY.titleSmall, color: colors.text }}>
+            {selectedIds.size} selected
+          </Text>
+        ),
+        headerRight: () => (
+          <TouchableOpacity
+            onPress={() => setMenuVisible(true)}
+            disabled={selectedIds.size === 0 || removing}
+            style={{ padding: 6, opacity: selectedIds.size === 0 ? 0.4 : 1 }}
+          >
+            <MoreVertical size={20} color={colors.text} />
+          </TouchableOpacity>
+        ),
+      });
+      return;
+    }
+    navigation.setOptions({
+      title: isSelf ? 'Your watchlist' : `${userName || 'Their'} watchlist`,
+      headerLeft: undefined,
+      headerRight: undefined,
+    });
+  }, [navigation, isSelf, userName, selectMode, selectedIds, removing, colors]);
 
   const genreOptions = useMemo(() => {
     const set = new Set();
@@ -102,14 +231,7 @@ export default function WatchlistGridScreen({ navigation, route }) {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: SCREEN_PADDING, gap: GRID_GAP }}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <View
-              key={i}
-              style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface }}
-            />
-          ))}
-        </View>
+        <PosterGridSkeleton padding={SCREEN_PADDING} gap={GRID_GAP} />
       </View>
     );
   }
@@ -149,6 +271,7 @@ export default function WatchlistGridScreen({ navigation, route }) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.bg }}>
+      <Reanimated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
       <FlatList
         data={filtered.slice(0, visibleCount)}
         keyExtractor={(item) => item.contentId}
@@ -165,7 +288,9 @@ export default function WatchlistGridScreen({ navigation, route }) {
         ListFooterComponent={visibleCount < filtered.length ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 12 }} />
         ) : null}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => {
+          const isSelected = selectedIds.has(item.contentId);
+          return (
           <MorphSource
             style={{ width: POSTER_WIDTH, marginBottom: 12 }}
             box={{ x: 0, y: 0, w: POSTER_WIDTH, h: POSTER_WIDTH * 1.5 }}
@@ -176,35 +301,53 @@ export default function WatchlistGridScreen({ navigation, route }) {
           <TouchableOpacity
             style={{ width: POSTER_WIDTH }}
             activeOpacity={0.85}
-            onLongPress={() => quick({ contentId: item.contentId, name: item.contentName, posterUrl: item.thumbnailUrl })}
-        delayLongPress={320}
-        onPress={() => goDetail(open, navigation, item.contentId)}
+            onLongPress={() => {
+              if (!isSelf) { quick({ contentId: item.contentId, name: item.contentName, posterUrl: item.thumbnailUrl }); return; }
+              if (!selectMode) startSelecting(item.contentId);
+            }}
+            delayLongPress={320}
+            onPress={() => {
+              if (selectMode) { toggleSelect(item.contentId); return; }
+              goDetail(open, navigation, item.contentId);
+            }}
             accessibilityRole="button"
             accessibilityLabel={item.contentName}
           >
-            {item.thumbnailUrl ? (
-              <Image
-                source={{ uri: item.thumbnailUrl }}
-                style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface }}
-                contentFit="cover"
-                transition={150}
-                cachePolicy="memory-disk"
-              />
-            ) : (
-              <View
-                className="items-center justify-center"
-                style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface }}
-              >
-                <Film size={22} color={colors.textSecondary} />
-              </View>
-            )}
+            <View>
+              {item.thumbnailUrl ? (
+                <Image
+                  source={{ uri: item.thumbnailUrl }}
+                  style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface, opacity: selectMode && !isSelected ? 0.55 : 1 }}
+                  contentFit="cover"
+                  transition={150}
+                  cachePolicy="memory-disk"
+                />
+              ) : (
+                <View
+                  className="items-center justify-center"
+                  style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface, opacity: selectMode && !isSelected ? 0.55 : 1 }}
+                >
+                  <Film size={22} color={colors.textSecondary} />
+                </View>
+              )}
+              {selectMode && (
+                <View style={{ position: 'absolute', top: 6, right: 6, borderRadius: 999, overflow: 'hidden' }}>
+                  <BlurView intensity={30} tint="dark" style={{ padding: 2 }}>
+                    {isSelected
+                      ? <CheckCircle2 size={20} color={colors.primary} fill={colors.bg} />
+                      : <Circle size={20} color="#fff" />}
+                  </BlurView>
+                </View>
+              )}
+            </View>
             <Text style={{ color: colors.text, ...TYPOGRAPHY.overline, marginTop: 4 }} numberOfLines={1}>
               {item.contentName}
             </Text>
           </TouchableOpacity>
           )}
           </MorphSource>
-        )}
+          );
+        }}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingTop: 24 }}>
             <Buttercup size={64} pose="sleepy" />
@@ -225,6 +368,81 @@ export default function WatchlistGridScreen({ navigation, route }) {
           </View>
         }
       />
+      </Reanimated.View>
+
+      <SelectionMenu
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        onSendToChat={handleSendToChat}
+        onShareLink={handleShareLink}
+        onRemove={handleRemove}
+        colors={colors}
+      />
+
+      <AttachToChatModal
+        visible={attachVisible}
+        onClose={() => setAttachVisible(false)}
+        navigation={navigation}
+        sender={auth.currentUser}
+        content={selectedItems.map((item) => ({
+          contentId: item.contentId,
+          name: item.contentName,
+          thumbnailUrl: item.thumbnailUrl || null,
+          year: contentById.get(item.contentId)?.year || null,
+          genres: contentById.get(item.contentId)?.genres || [],
+          mediaType: contentById.get(item.contentId)?.mediaType || null,
+        }))}
+      />
+    </View>
+  );
+}
+
+// Dropdown from the top-right "..." in selection mode: Send to chat,
+// Share link, Remove from watchlist. Same floating-box pattern as
+// ChatScreen's own header menu.
+export function SelectionMenu({ visible, onClose, onSendToChat, onShareLink, onRemove, colors, removeLabel = 'Remove from watchlist' }) {
+  if (!visible) return null;
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      <TouchableOpacity
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' }}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        <View
+          style={[
+            {
+              position: 'absolute', top: 56, right: 16, minWidth: 210,
+              borderRadius: RADIUS.md, borderWidth: 1,
+              paddingVertical: SPACING.xs,
+              backgroundColor: colors.surface, borderColor: colors.surface,
+            },
+            shadow(colors, 'float'),
+          ]}
+        >
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.base, paddingVertical: 10 }}
+            onPress={onSendToChat}
+          >
+            <MessageCircle size={17} color={colors.primary} />
+            <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text }}>Send to chat</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.base, paddingVertical: 10 }}
+            onPress={onShareLink}
+          >
+            <Link2 size={17} color={colors.primary} />
+            <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.text }}>Share link</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.base, paddingVertical: 10 }}
+            onPress={onRemove}
+          >
+            <Trash2 size={17} color={colors.lost} />
+            <Text style={{ ...TYPOGRAPHY.bodySmallBold, color: colors.lost }}>{removeLabel}</Text>
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
     </View>
   );
 }

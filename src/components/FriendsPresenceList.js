@@ -1,3 +1,4 @@
+import { prefetchProfile } from '../services/profileCache';
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
@@ -76,6 +77,10 @@ function FriendRow({ friend, presence, onPress, colors, isLast, compact }) {
 // from a card this size.
 export default function FriendsPresenceList({ friends, presenceByUser, onSelectFriend, compact, limit, scrollable, maxHeight, title, onPress }) {
   const colors = useThemeColors();
+  // Warm up the profiles most likely to be opened next.
+  React.useEffect(() => {
+    (friends || []).slice(0, 5).forEach((f) => prefetchProfile(f.id));
+  }, [friends]);
   if (!friends || friends.length === 0) return null;
 
   // Active friends first, most-recently-active among the offline ones

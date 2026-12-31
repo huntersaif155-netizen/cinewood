@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { View, Text, ScrollView, Linking, Image, Pressable, Alert } from 'react-native';
+import { View, Text, ScrollView, Linking, Pressable, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import {
   UserCog, ArrowLeftRight, Library, MessageCircle, CloudDownload,
   Palette, Sparkles, Wrench, ShieldCheck, ChevronRight, LogOut, UserX, Globe,

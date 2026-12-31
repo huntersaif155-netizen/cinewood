@@ -158,7 +158,24 @@ let recentActivityCache = { data: null, ts: 0 };
 const PEOPLE_CACHE_TTL_MS = 2 * 60 * 1000;
 let peopleCache = { data: null, ts: 0 };
 
-function invalidateContentCache() { contentCache = { data: null, ts: 0 }; }
+// Title details used by rating lists. Without this every profile visit read
+// one document per rated title all over again.
+const listContent = new Map();
+const LIST_CONTENT_TTL_MS = 10 * 60 * 1000;
+
+function getListContent(contentId) {
+  const hit = listContent.get(contentId);
+  if (hit && Date.now() - hit.ts < LIST_CONTENT_TTL_MS) return hit.promise;
+  const promise = getContentById(contentId);
+  listContent.set(contentId, { ts: Date.now(), promise });
+  promise.catch(() => listContent.delete(contentId));
+  return promise;
+}
+
+function invalidateContentCache() {
+  contentCache = { data: null, ts: 0 };
+  listContent.clear();
+}
 function invalidateRatingsCache() { ratingsCache = { data: null, ts: 0 }; }
 
 // Lets ProfileScreen skip its three-read refetch (ratings/friends/watchlist)
@@ -242,7 +259,7 @@ export async function addContent({ name, thumbnailUrl, year, genres, addedBy, tm
 // finds those older docs. The deterministic id only ever applies to docs
 // created going forward, through this function.
 export async function ensureContentDoc({ tmdbId, mediaType, name, thumbnailUrl, backdropUrl, year, genres, addedBy, overview, tmdbRating }) {
-  const existing = await getContentByTmdbId(tmdbId);
+  const existing = await getContentByTmdbId(tmdbId, mediaType);
   if (existing) return { id: existing.id, ...existing, _created: false };
 
   const deterministicId = `${mediaType === 'tv' ? 'tv' : 'movie'}_${tmdbId}`;
@@ -287,13 +304,19 @@ export async function updateContentTmdbRating(contentId, tmdbRating) {
 // Scoped query instead of fetching the whole content collection, this is
 // called on every poster tap across Home/Explore/AttachContent, so pulling
 // everything just to .find() one doc was the single biggest avoidable read.
-export async function getContentByTmdbId(tmdbId) {
-  const q = query(collection(db, 'content'), where('tmdbId', '==', String(tmdbId)), limit(1));
+// TMDb numbers movies and series separately, so one id can be two different
+// titles (1891 is both The Empire Strikes Back and Rome). The type must match.
+export async function getContentByTmdbId(tmdbId, mediaType = null) {
+  const q = query(collection(db, 'content'), where('tmdbId', '==', String(tmdbId)), limit(5));
   const snap = await getDocs(q);
   logOperation('read', 'content');
   if (snap.empty) return null;
-  const d = snap.docs[0];
-  return { id: d.id, ...d.data() };
+  const typeOf = (d) => d.data().mediaType || (/^(tv|movie)_/.exec(d.id)?.[1] ?? null);
+  // Old docs with no recorded type are still accepted when nothing contradicts.
+  const d = mediaType
+    ? snap.docs.find((x) => typeOf(x) === mediaType) || snap.docs.find((x) => !typeOf(x))
+    : snap.docs[0];
+  return d ? { id: d.id, ...d.data() } : null;
 }
 
 // Cursor-based page of content, newest first. Not used anywhere yet, added
@@ -402,7 +425,35 @@ export async function searchContentByName(name) {
 // instead of separately reading every title's ratings subcollection (that
 // used to cost N reads for N titles on every Home tab focus, the single
 // biggest avoidable read cost in the app).
-export async function addRating({
+// One rating per person per title. A double tap or a stale screen can call
+// addRating again, which used to create a second doc for the same title.
+const pendingAdds = new Map();
+
+export function addRating(payload) {
+  const key = `${payload.contentId}:${payload.userId}`;
+  if (pendingAdds.has(key)) return pendingAdds.get(key);
+  const task = addOrUpdateRating(payload).finally(() => pendingAdds.delete(key));
+  pendingAdds.set(key, task);
+  return task;
+}
+
+async function findRatingDocs(contentId, userId) {
+  const snap = await getDocs(query(collection(db, 'content', contentId, 'ratings'), where('userId', '==', userId)));
+  logOperation('read', 'content/ratings');
+  return snap?.docs || [];
+}
+
+async function addOrUpdateRating(payload) {
+  const [existing] = await findRatingDocs(payload.contentId, payload.userId);
+  if (!existing) return createRating(payload);
+  // Already rated: update that doc, without wiping a review with blanks.
+  const { contentId, userId, userName, badgeMeta, predictedStars, predictionCorrect, ...fields } = payload;
+  const updates = Object.fromEntries(Object.entries(fields).filter(([, v]) => v != null && v !== ''));
+  await editRating(contentId, existing.id, updates);
+  return existing.ref;
+}
+
+async function createRating({
   contentId, userId, userName, stars, recommendPercent, review, spoiler,
   badgeMeta, predictedStars, predictionCorrect, seasonRatings, knownSeasons, seasonRuntimes,
   visibility, visibilityUserIds,
@@ -574,6 +625,15 @@ export async function editRating(contentId, ratingId, updates) {
 // per-rating when wiping an entire account, just for one title instead of
 // all of them.
 export async function deleteRating(contentId, ratingId) {
+  // Also clear any older duplicate by the same person, or it would reappear.
+  const ownerSnap = await getDoc(doc(db, 'content', contentId, 'ratings', ratingId));
+  const ownerId = ownerSnap?.exists() ? ownerSnap.data().userId : null;
+  const others = ownerId ? (await findRatingDocs(contentId, ownerId)).filter((d) => d.id !== ratingId) : [];
+  for (const other of others) await deleteOneRating(contentId, other.id);
+  await deleteOneRating(contentId, ratingId);
+}
+
+async function deleteOneRating(contentId, ratingId) {
   const commentsSnap = await getDocs(
     collection(db, 'content', contentId, 'ratings', ratingId, 'comments')
   );
@@ -700,7 +760,7 @@ export async function getUserRatings(userId, { allContent, viewerId, completeOnl
     contentById = new Map(allContent.map((c) => [c.id, c]));
   } else {
     const contentIds = [...new Set(snap.docs.map((d) => d.ref.parent.parent.id))];
-    const contentDocs = await Promise.all(contentIds.map((id) => getContentById(id)));
+    const contentDocs = await Promise.all(contentIds.map((id) => getListContent(id)));
     contentById = new Map(contentDocs.filter(Boolean).map((c) => [c.id, c]));
   }
 
@@ -718,7 +778,15 @@ export async function getUserRatings(userId, { allContent, viewerId, completeOnl
     if (completeOnly && isPartialRating(rating)) return;
     results.push({ content, rating });
   });
-  return results;
+  // Older data can hold two ratings for one title. Keep the newest only, so
+  // lists never get two items with the same key.
+  const ms = (r) => r.createdAt?.seconds || 0;
+  const byTitle = new Map();
+  results.forEach((item) => {
+    const kept = byTitle.get(item.content.id);
+    if (!kept || ms(item.rating) > ms(kept.rating)) byTitle.set(item.content.id, item);
+  });
+  return [...byTitle.values()];
 }
 
 // Keys for every title the user has rated, used by the person profile to

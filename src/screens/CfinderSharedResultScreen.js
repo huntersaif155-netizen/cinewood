@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 // See CfinderScreen.js for why this needs the safe-area-context version,
-// not the core react-native one — same headerless-screen-on-Android issue.
+// not the core react-native one, same headerless-screen-on-Android issue.
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -18,10 +19,10 @@ const MOOD_LABELS = Object.fromEntries(
   CFINDER_STEPS.find((s) => s.key === 'mood').options.map((o) => [o.value, o.label])
 );
 
-// Everyone in the chat opens the SAME snapshot (see shareCfinderResult) —
+// Everyone in the chat opens the SAME snapshot (see shareCfinderResult) ,
 // not a live re-run of the sender's own query, so it stays exactly what
 // was shared even if the sender's ratings/watchlist change afterward.
-// Expired shares (5 days — see services/cfinder.js) show a clear "this one
+// Expired shares (5 days, see services/cfinder.js) show a clear "this one
 // expired" state instead of stale or broken content.
 export default function CfinderSharedResultScreen({ navigation, route }) {
   const colors = useThemeColors();

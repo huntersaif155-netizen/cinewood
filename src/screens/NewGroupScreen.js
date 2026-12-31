@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View, Text, TextInput, FlatList, Image, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Alert,
-} from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import { Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { auth } from '../services/firebase';

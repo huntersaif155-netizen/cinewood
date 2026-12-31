@@ -12,6 +12,9 @@ import { SPACING, TYPOGRAPHY } from '../../theme/tokens';
 
 export default function AttachToChatModal({ visible, onClose, navigation, sender, content }) {
   const colors = useThemeColors();
+  // `content` is usually one card, but the watchlist's multi-select
+  // passes an array to attach several titles to the same chat in one go.
+  const count = Array.isArray(content) ? content.length : 1;
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -77,7 +80,9 @@ export default function AttachToChatModal({ visible, onClose, navigation, sender
       <BlurView intensity={45} tint="dark" style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.surface }]}>
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>Attach to a chat</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {count > 1 ? `Attach ${count} titles to a chat` : 'Attach to a chat'}
+            </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Close">
               <X size={18} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -108,7 +113,7 @@ export default function AttachToChatModal({ visible, onClose, navigation, sender
                     disabled={!!openingFriendId}
                     activeOpacity={0.75}
                     accessibilityRole="button"
-                    accessibilityLabel={`Attach title in chat with ${friend.name || 'friend'}`}
+                    accessibilityLabel={`Attach ${count > 1 ? 'titles' : 'title'} in chat with ${friend.name || 'friend'}`}
                   >
                     {friend.photoURL ? (
                       <Image

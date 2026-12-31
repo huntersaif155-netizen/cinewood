@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { Frosted } from '../Frostlight';
 import { useThemeColors } from '../../theme/palette';
 import { TYPOGRAPHY, SPACING, RADIUS, LAYOUT } from '../../theme/tokens';
 
@@ -14,6 +15,7 @@ export default function Section({ title, footer, grouped, children, style }) {
       )}
       <View style={grouped ? { backgroundColor: colors.surface, borderRadius: RADIUS.md, overflow: 'hidden' } : null}>
         {children}
+        {grouped ? <Frosted radius={RADIUS.md} depth={6} seed={(title || '').length + 3} /> : null}
       </View>
       {!!footer && (
         <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary, marginTop: SPACING.sm }}>{footer}</Text>

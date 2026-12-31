@@ -1,12 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import Reanimated, { FadeIn } from 'react-native-reanimated';
+import PosterGridSkeleton from '../components/PosterGridSkeleton';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { View, Text, FlatList, TouchableOpacity, Dimensions, ActivityIndicator, Alert, Share } from 'react-native';
 import { Image } from 'expo-image';
 import { MorphSource, goDetail } from '../components/CardMorph';
-import { Film, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Film, SlidersHorizontal, ChevronDown, ChevronUp, CheckCircle2, Circle, MoreVertical } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 import { auth } from '../services/firebase';
-import { getUserRatings } from '../services/db';
+import { getUserRatings, deleteRating } from '../services/db';
+import { recordRatingRemoved, evaluateBadgeProgress } from '../services/badges';
+import * as Haptics from 'expo-haptics';
+import { buildContentLink } from '../services/deepLinking';
+import AttachToChatModal from './ContentDetailScreen/AttachToChatModal';
+import { SelectionMenu } from './WatchlistGridScreen';
 import RatingBadge from '../components/RatingBadge';
 import { isPartialRating, seasonProgress } from '../services/seasonRatings';
 import Buttercup from '../components/Buttercup';
@@ -82,6 +89,97 @@ export default function RatingsGridScreen({ navigation, route }) {
   const [ratingBucket, setRatingBucket] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
 
+  // Selection mode (own ratings only): long-press to start, tap to add more.
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [removing, setRemoving] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [attachVisible, setAttachVisible] = useState(false);
+
+  // Handoff from the ProfileScreen preview row's long-press.
+  useEffect(() => {
+    const initialId = route?.params?.initialSelectedId;
+    if (!initialId || !isSelf) return;
+    navigation.setParams({ initialSelectedId: undefined });
+    setSelectMode(true);
+    setSelectedIds(new Set([initialId]));
+  }, [route?.params?.initialSelectedId, isSelf]);
+
+  const startSelecting = (id) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectMode(true);
+    setSelectedIds(new Set([id]));
+  };
+
+  const selectedItems = useMemo(
+    () => ratings.filter((r) => selectedIds.has(r.content.id)),
+    [ratings, selectedIds]
+  );
+
+  const handleShareLink = () => {
+    setMenuVisible(false);
+    if (selectedItems.length === 0) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const lines = selectedItems.map(({ content }) => `${content.name}: ${buildContentLink(content.id)}`);
+    const message = lines.length === 1 ? lines[0] : `Check these out on Cinewood:\n${lines.join('\n')}`;
+    Share.share({ message }).catch(() => {});
+  };
+
+  const handleSendToChat = () => {
+    setMenuVisible(false);
+    if (selectedItems.length > 0) setAttachVisible(true);
+  };
+
+  const toggleSelect = (id) => {
+    if (removing) return;
+    Haptics.selectionAsync();
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const removeSelected = async () => {
+    setRemoving(true);
+    const targets = ratings.filter((r) => selectedIds.has(r.content.id));
+    const removed = new Set();
+    let stats = null;
+    try {
+      // One at a time so the average and XP updates don't collide.
+      for (const { content, rating } of targets) {
+        await deleteRating(content.id, rating.id);
+        removed.add(content.id);
+        stats = (await recordRatingRemoved(targetId, {
+          badgeMeta: rating.badgeMeta, contentId: content.id, rating, content,
+        }).catch(() => null)) || stats;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (err) {
+      Alert.alert("Couldn't remove all of those", err.message);
+    } finally {
+      setRatings((prev) => prev.filter((r) => !removed.has(r.content.id)));
+      setSelectedIds((prev) => new Set([...prev].filter((id) => !removed.has(id))));
+      if (removed.size === targets.length) setSelectMode(false);
+      setRemoving(false);
+      if (stats) evaluateBadgeProgress(targetId, stats).catch(() => {});
+    }
+  };
+
+  const confirmRemove = () => {
+    setMenuVisible(false);
+    if (selectedIds.size === 0) return;
+    const count = selectedIds.size;
+    Alert.alert(
+      count === 1 ? 'Remove this rating?' : `Remove ${count} ratings?`,
+      "Your reviews and their comments go too. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: removeSelected },
+      ]
+    );
+  };
+
   useEffect(() => {
     getUserRatings(targetId, { viewerId: auth.currentUser?.uid }).then((r) => {
       setRatings(r);
@@ -89,9 +187,25 @@ export default function RatingsGridScreen({ navigation, route }) {
     });
   }, [targetId]);
 
-  useEffect(() => {
-    navigation.setOptions({ title: isSelf ? 'Your ratings' : `${userName || 'Their'} ratings` });
-  }, [navigation, isSelf, userName]);
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: selectMode ? `${selectedIds.size} selected` : isSelf ? 'Your ratings' : `${userName || 'Their'} ratings`,
+      headerRight: selectMode
+        ? () => (removing
+          ? <ActivityIndicator color={colors.primary} />
+          : (
+            <TouchableOpacity
+              onPress={() => setMenuVisible(true)}
+              disabled={selectedIds.size === 0}
+              style={{ padding: 6, opacity: selectedIds.size === 0 ? 0.4 : 1 }}
+              accessibilityLabel="Selection options"
+            >
+              <MoreVertical size={20} color={colors.text} />
+            </TouchableOpacity>
+          ))
+        : undefined,
+    });
+  }, [navigation, isSelf, userName, selectMode, selectedIds, removing, ratings, colors]);
 
   const genreOptions = useMemo(() => {
     const set = new Set();
@@ -127,14 +241,7 @@ export default function RatingsGridScreen({ navigation, route }) {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: SCREEN_PADDING, gap: GRID_GAP }}>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <View
-              key={i}
-              style={{ width: POSTER_WIDTH, height: POSTER_WIDTH * 1.5, borderRadius: 10, backgroundColor: colors.surface }}
-            />
-          ))}
-        </View>
+        <PosterGridSkeleton padding={SCREEN_PADDING} gap={GRID_GAP} />
       </View>
     );
   }
@@ -177,6 +284,7 @@ export default function RatingsGridScreen({ navigation, route }) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.bg }}>
+      <Reanimated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
       <FlatList
         data={filtered.slice(0, visibleCount)}
         keyExtractor={(item) => item.content.id}
@@ -207,11 +315,11 @@ export default function RatingsGridScreen({ navigation, route }) {
           >
           {(open, quick) => (
           <TouchableOpacity
-            style={{ width: POSTER_WIDTH }}
+            style={{ width: POSTER_WIDTH, opacity: selectMode && !selectedIds.has(item.content.id) ? 0.55 : 1 }}
             activeOpacity={0.85}
-            onLongPress={() => quick({ contentId: item.content.id, name: item.content.name, posterUrl: item.content.thumbnailUrl, mediaType: item.content.mediaType, year: item.content.year, genres: item.content.genres })}
+            onLongPress={() => (isSelf ? !selectMode && startSelecting(item.content.id) : quick({ contentId: item.content.id, name: item.content.name, posterUrl: item.content.thumbnailUrl, mediaType: item.content.mediaType, year: item.content.year, genres: item.content.genres }))}
         delayLongPress={320}
-        onPress={() => goDetail(open, navigation, item.content.id)}
+        onPress={() => (selectMode ? toggleSelect(item.content.id) : goDetail(open, navigation, item.content.id))}
             accessibilityRole="button"
             accessibilityLabel={`${item.content.name}, rated ${item.rating.stars} out of 10${isPartialRating(item.rating) ? `, ${seasonProgress(item.rating)?.rated} of ${seasonProgress(item.rating)?.total} seasons rated` : ''}`}
           >
@@ -237,6 +345,13 @@ export default function RatingsGridScreen({ navigation, route }) {
             <View className="absolute top-1 right-1">
               <RatingBadge rating={item.rating.stars} size="sm" />
             </View>
+            {selectMode && (
+              <View style={{ position: 'absolute', top: 4, left: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.55)', padding: 2 }}>
+                {selectedIds.has(item.content.id)
+                  ? <CheckCircle2 size={20} color={colors.primary} fill={colors.bg} />
+                  : <Circle size={20} color="#fff" />}
+              </View>
+            )}
             {isPartialRating(item.rating) && seasonProgress(item.rating) && (
               <View
                 style={{
@@ -275,6 +390,32 @@ export default function RatingsGridScreen({ navigation, route }) {
             )}
           </View>
         }
+      />
+      </Reanimated.View>
+
+      <SelectionMenu
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        onSendToChat={handleSendToChat}
+        onShareLink={handleShareLink}
+        onRemove={confirmRemove}
+        removeLabel="Remove rating"
+        colors={colors}
+      />
+
+      <AttachToChatModal
+        visible={attachVisible}
+        onClose={() => setAttachVisible(false)}
+        navigation={navigation}
+        sender={auth.currentUser}
+        content={selectedItems.map(({ content }) => ({
+          contentId: content.id,
+          name: content.name,
+          thumbnailUrl: content.thumbnailUrl || null,
+          year: content.year || null,
+          genres: content.genres || [],
+          mediaType: content.mediaType || null,
+        }))}
       />
     </View>
   );

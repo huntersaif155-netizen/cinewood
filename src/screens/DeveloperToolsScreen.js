@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Switch, Alert } from 'react-native';
 import { PartyPopper } from 'lucide-react-native';
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
@@ -7,6 +7,7 @@ import DeveloperSettingsScreen from './DeveloperSettingsScreen';
 import FirestoreUsageScreen from './FirestoreUsageScreen';
 import BadgeThresholdsScreen from './BadgeThresholdsScreen';
 import DuelVoteTestTab from './DuelVoteTestTab';
+import { useFrostlight, setFrostlight } from '../components/Frostlight';
 
 const TABS = [
   { key: 'updates', label: 'App Updates' },
@@ -14,6 +15,7 @@ const TABS = [
   { key: 'wrapped', label: 'Wrapped' },
   { key: 'badges', label: 'Badges' },
   { key: 'duels', label: 'Duels' },
+  { key: 'theme', label: 'Theme' },
 ];
 
 // Wrapped has no scheduled server-side generation to check, like the
@@ -57,6 +59,20 @@ function WrappedPreviewTab({ navigation, colors }) {
   );
 }
 
+function ThemeTab({ colors }) {
+  const on = useFrostlight();
+  const toggle = (next) => setFrostlight(next).catch((e) => Alert.alert("Couldn't change the theme", e.message));
+  return (
+    <View style={{ padding: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: 'Fredoka-SemiBold', fontSize: 16, color: colors.text }}>Buttercup's Frostlight</Text>
+        <Text style={{ ...TYPOGRAPHY.caption, color: colors.textSecondary }}>Christmas theme for every user</Text>
+      </View>
+      <Switch value={on} onValueChange={toggle} trackColor={{ true: colors.primary }} />
+    </View>
+  );
+}
+
 export default function DeveloperToolsScreen({ navigation }) {
   const colors = useThemeColors();
   const [tab, setTab] = useState('updates');
@@ -94,6 +110,7 @@ export default function DeveloperToolsScreen({ navigation }) {
       {tab === 'wrapped' && <WrappedPreviewTab navigation={navigation} colors={colors} />}
       {tab === 'badges' && <BadgeThresholdsScreen />}
       {tab === 'duels' && <DuelVoteTestTab />}
+      {tab === 'theme' && <ThemeTab colors={colors} />}
     </View>
   );
 }

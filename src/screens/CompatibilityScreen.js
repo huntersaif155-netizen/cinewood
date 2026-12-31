@@ -1,8 +1,7 @@
 import { tabSwipeGuardProps } from '../services/tabSwipeLock';
 import React, { useCallback, useState } from 'react';
-import {
-  View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, ActivityIndicator,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { Film, TrendingUp, Users, Sparkles, Heart, Flame, Info } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useThemeColors } from '../theme/palette';

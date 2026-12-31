@@ -54,6 +54,10 @@ const returnMap = new Map();
 // real layout to the pixel instead of relying on estimates.
 export function reportHeaderHeight(h) { if (h > 0) knownHeaderHeight = h; }
 export function setTabBarHeight(h) { if (h > 0) knownTabBarHeight = h; }
+// So other morphs (components/SearchMorph.js) that also end at "full
+// screen, above the tab bar" use the exact same real measurement instead
+// of a second, possibly slightly different, guess.
+export function getKnownTabBarHeight() { return knownTabBarHeight; }
 // Called by ContentDetailScreen once it has mounted, tells the overlay it
 // can fade away now.
 export function notifyDetailReady(routeKey) { hostApi?.detailReady(routeKey); }

@@ -7,7 +7,7 @@ import { FileText, PlusCircle, Eye, Sparkles, CloudUpload, Trash2 } from 'lucide
 import { useThemeColors } from '../theme/palette';
 import { TYPOGRAPHY } from '../theme/tokens';
 import {
-  fetchRawUpdateDoc, publishUpdate, deleteUpdateDoc, isNewerVersion, CURRENT_VERSION_CODE,
+  fetchRawUpdateDoc, publishUpdate, announceUpdate, deleteUpdateDoc, isNewerVersion, CURRENT_VERSION_CODE,
 } from '../services/updateService';
 
 const EMPTY_FORM = {
@@ -78,7 +78,19 @@ export default function DeveloperSettingsScreen() {
         forceUpdate: form.forceUpdate,
       });
       setExisting(true);
-      Alert.alert('Published', existing ? 'Update saved.' : 'Update published.');
+      let note = existing ? 'Update saved.' : 'Update published.';
+      if (form.active) {
+        try {
+          const sent = await announceUpdate({
+            versionCode: Number(form.versionCode),
+            apkUrl: form.apkUrl.trim(),
+          });
+          if (sent !== null) note += ` Notification sent to ${sent} device${sent === 1 ? '' : 's'}.`;
+        } catch (e) {
+          note += ' The notification could not be sent, tap save again to retry.';
+        }
+      }
+      Alert.alert('Published', note);
     } catch (e) {
       Alert.alert('Error', 'Could not publish the update. Check Firestore rules and connection.');
     } finally {

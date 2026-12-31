@@ -87,6 +87,7 @@ import KeyboardScreen from '../../components/KeyboardScreen';
 // no longer has five other components' worth of unrelated code mixed in.
 import { spacing, radius, getTypography, LIGHTBOX_WIDTH, LIGHTBOX_HEIGHT, formatRatingTimeAgo } from './constants';
 import styles from './styles';
+import SeasonJourney from '../../components/SeasonJourney';
 import InfoPill from './InfoPill';
 import LightboxPage from './LightboxPage';
 import CastCard from './CastCard';
@@ -186,7 +187,6 @@ export default function ContentDetailScreen({ route, navigation }) {
   const [inWatchlist, setInWatchlist] = useState(false);
   const [watchlistLoading, setWatchlistLoading] = useState(false);
   const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState([]);
-  const [upgradedBadges, setUpgradedBadges] = useState([]);
   const [predictionVisible, setPredictionVisible] = useState(false);
   const [hasPrediction, setHasPrediction] = useState(false);
   const [predictionOutcome, setPredictionOutcome] = useState(null); // resolved this session, see checkAndResolvePrediction call
@@ -666,12 +666,9 @@ export default function ContentDetailScreen({ route, navigation }) {
   // same unlock/upgrade modals. Plain progress (no unlock/upgrade) is
   // intentionally ignored here, no toast for "still working toward it."
   useEffect(() => {
-    const unsubscribe = subscribeToBadgeActivity(({ newlyUnlocked, upgraded }) => {
+    const unsubscribe = subscribeToBadgeActivity(({ newlyUnlocked }) => {
       if (newlyUnlocked?.length) {
         setNewlyUnlockedBadges((prev) => [...prev, ...newlyUnlocked]);
-      }
-      if (upgraded?.length) {
-        setUpgradedBadges((prev) => [...prev, ...upgraded]);
       }
     });
     return unsubscribe;
@@ -1806,9 +1803,9 @@ export default function ContentDetailScreen({ route, navigation }) {
             <View style={[
               styles.myRatingCard,
               {
-                backgroundColor: colors.bg, borderWidth: 0,
-                shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14,
-                shadowOffset: { width: 0, height: 6 }, elevation: 5,
+                // Flat fill: an elevated card inside the clipping wrapper left
+                // ragged shadow corners on Android.
+                backgroundColor: colors.surface, borderWidth: 0,
               },
             ]}>
               <View>
@@ -1887,28 +1884,12 @@ export default function ContentDetailScreen({ route, navigation }) {
                   season(s) shown expanded (see SeasonRatingModal), no
                   extra screen, no re-explaining what's new. */}
               {skippedSeasonNumbers.length > 0 && (
-                <View style={{ marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
-                  <TouchableOpacity
-                    onPress={() => { Haptics.selectionAsync(); openRateFlow(true); }}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Continue rating, ${ratedSeasonNumberList.length} of ${ratedSeasonNumberList.length + skippedSeasonNumbers.length} seasons rated`}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                      <Radio size={14} color={colors.primary} />
-                      <Text style={{ color: colors.text, ...TYPOGRAPHY.captionBold, flex: 1 }}>Continue rating</Text>
-                      <Text style={{ color: colors.textSecondary, ...TYPOGRAPHY.captionBold }}>
-                        {ratedSeasonNumberList.length} of {ratedSeasonNumberList.length + skippedSeasonNumbers.length} seasons
-                      </Text>
-                      <ChevronRight size={16} color={colors.primary} />
-                    </View>
-                    <AnimatedProgressBar
-                      progress={ratedSeasonNumberList.length / (ratedSeasonNumberList.length + skippedSeasonNumbers.length)}
-                      colors={colors}
-                      trackHeight={6}
-                    />
-                  </TouchableOpacity>
-                </View>
+                <SeasonJourney
+                  rated={ratedSeasonNumberList}
+                  remaining={skippedSeasonNumbers}
+                  scores={myRating.seasonRatings}
+                  onPress={() => { Haptics.selectionAsync(); openRateFlow(true); }}
+                />
               )}
               {airedSinceRatingNumbers.length > 0 && (
                 <View style={{ marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -2544,12 +2525,6 @@ export default function ContentDetailScreen({ route, navigation }) {
         onClose={() => setNewlyUnlockedBadges([])}
         variant="unlock"
       />
-      <BadgeToast
-        badges={upgradedBadges}
-        onClose={() => setUpgradedBadges([])}
-        variant="upgrade"
-      />
-
       {/* Photo lightbox, tapping a gallery image opens it enlarged, with
           pinch/double-tap zoom (LightboxPage above) and swipe-between-photos
           via a plain pagingEnabled ScrollView. No third-party gallery

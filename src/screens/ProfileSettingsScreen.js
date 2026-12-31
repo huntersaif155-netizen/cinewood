@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, Pressable, Image, Modal, TextInput, Alert, ActivityIndicator, ScrollView,
-} from 'react-native';
+import { View, Text, Pressable, Modal, TextInput, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { updateProfile } from 'firebase/auth';
 import { Camera, Pencil, Trash2 } from 'lucide-react-native';
